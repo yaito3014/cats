@@ -7,6 +7,10 @@
 #include <utility>
 #include <vector>
 
+#if __cplusplus >= 201703L || (defined(_MSVC_LANG) && _MSVC_LANG >= 201703L)
+#  include <optional>
+#endif
+
 #include <cassert>
 #include <climits>
 #include <cstddef>
@@ -776,6 +780,71 @@ struct traversable_traits<std::vector<A, Alloc>> {
     return result;
   }
 };
+
+#if defined(__cpp_lib_optional)
+
+namespace detail {
+
+template<class T>
+struct make_optional_fn {
+  template<class U>
+  constexpr std::optional<T> operator()(U const& x) const
+  {
+    return std::optional<T>(x);
+  }
+};
+
+}  // namespace detail
+
+template<class A>
+struct type_constructor_traits<std::optional<A>> {
+  using value_type = A;
+  template<class B>
+  using rebind = std::optional<B>;
+};
+
+template<class A>
+struct functor_traits<std::optional<A>> {
+  template<class Fn>
+  static constexpr fmap_result_t<std::optional<A>, Fn> fmap(std::optional<A> const& fa, Fn const& f)
+  {
+    return fa ? fmap_result_t<std::optional<A>, Fn>(f(*fa)) : std::nullopt;
+  }
+};
+
+template<class A>
+struct foldable_traits<std::optional<A>> {
+  template<class B, class Fn>
+  static constexpr B fold_left(std::optional<A> const& fa, B init, Fn const& f)
+  {
+    if (fa) return B(f(std::move(init), *fa));
+    return init;
+  }
+};
+
+template<class A>
+struct applicative_traits<std::optional<A>> {
+  static constexpr std::optional<A> pure(A const& a) { return std::optional<A>(a); }
+
+  template<class FB, class Fn>
+  static constexpr map2_result_t<std::optional<A>, FB, Fn> map2(std::optional<A> fa, FB fb, Fn const& f)
+  {
+    return fa && fb ? map2_result_t<std::optional<A>, FB, Fn>(f(*std::move(fa), *std::move(fb))) : std::nullopt;
+  }
+};
+
+template<class A>
+struct traversable_traits<std::optional<A>> {
+  template<class Fn>
+  static traverse_result_t<std::optional<A>, Fn> traverse(std::optional<A> const& fa, Fn const& f)
+  {
+    using result_type = traverse_result_t<std::optional<A>, Fn>;
+    using optional_type = value_type_t<result_type>;
+    return fa ? cats::fmap(f(*fa), detail::make_optional_fn<value_type_t<optional_type>>()) : cats::pure<result_type>(optional_type());
+  }
+};
+
+#endif
 
 }  // namespace cats
 
