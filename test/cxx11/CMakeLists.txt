@@ -1,4 +1,4 @@
-yk_cats_add_test_suite(11 main.cpp operation_laws.cpp power.cpp)
+yk_cats_add_test_suite(11 main.cpp operation_laws.cpp power.cpp traverse.cpp)
 
 yk_cats_add_compile_fail_test(
     11 reserved_bit invalid_law_set.cpp
@@ -59,4 +59,9 @@ yk_cats_add_compile_fail_test(
     11 not_default_constructible invalid_operation.cpp
     YK_CATS_TEST_NOT_DEFAULT_CONSTRUCTIBLE
     "requires a default-constructible operation"
+)
+yk_cats_add_compile_fail_test(
+    11 fold_without_monoid invalid_operation.cpp
+    YK_CATS_TEST_FOLD_WITHOUT_MONOID
+    "fold_map requires a monoid"
 )

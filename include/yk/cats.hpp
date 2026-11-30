@@ -2,8 +2,10 @@
 #define YK_ZZ_CATS_HPP
 
 #include <functional>
+#include <memory>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 #include <cassert>
 #include <climits>
@@ -584,6 +586,196 @@ constexpr T power(T const& x, Integer n)
 {
   return power<Instances>(detail::make_stateless_operation<Op>(), x, n);
 }
+
+// Specializations provide using value_type = A; and template<class B> using rebind = F<B>;
+template<class FA>
+struct type_constructor_traits {};
+
+template<class FA>
+using value_type_t = typename type_constructor_traits<FA>::value_type;
+
+template<class FA, class B>
+using rebind_t = typename type_constructor_traits<FA>::template rebind<B>;
+
+namespace detail {
+
+template<class Fn, class... Args>
+using call_result_t = typename std::decay<decltype(std::declval<Fn const&>()(std::declval<Args const&>()...))>::type;
+
+}  // namespace detail
+
+template<class FA, class Fn>
+using fmap_result_t = rebind_t<FA, detail::call_result_t<Fn, value_type_t<FA>>>;
+
+template<class FA, class FB, class Fn>
+using map2_result_t = rebind_t<FA, detail::call_result_t<Fn, value_type_t<FA>, value_type_t<FB>>>;
+
+template<class FA, class Fn>
+using traverse_result_t = rebind_t<detail::call_result_t<Fn, value_type_t<FA>>, rebind_t<FA, value_type_t<detail::call_result_t<Fn, value_type_t<FA>>>>>;
+
+// Specializations provide static fmap_result_t<FA, Fn> fmap(FA const&, Fn const&).
+template<class FA>
+struct functor_traits {};
+
+// Specializations provide static B fold_left(FA const&, B init, Fn const&), computing f(...f(f(init, a0), a1)..., an).
+template<class FA>
+struct foldable_traits {};
+
+// Specializations provide static FA pure(value_type_t<FA> const&) and static map2_result_t<FA, FB, Fn> map2(FA, FB, Fn const&).
+template<class FA>
+struct applicative_traits {};
+
+// Specializations provide static traverse_result_t<FA, Fn> traverse(FA const&, Fn const&), where f(a) has an applicative instance.
+template<class FA>
+struct traversable_traits {};
+
+namespace detail {
+
+struct identity_fn {
+  template<class T>
+  constexpr T const& operator()(T const& x) const noexcept
+  {
+    return x;
+  }
+};
+
+}  // namespace detail
+
+template<class FA, class Fn>
+fmap_result_t<FA, Fn> fmap(FA const& fa, Fn const& f)
+{
+  return functor_traits<FA>::fmap(fa, f);
+}
+
+template<class FA, class B, class Fn>
+B fold_left(FA const& fa, B init, Fn const& f)
+{
+  return foldable_traits<FA>::fold_left(fa, std::move(init), f);
+}
+
+template<class Instances = instances::lenient, class Op, class FA, class Fn>
+detail::call_result_t<Fn, value_type_t<FA>> fold_map(Op const& op, FA const& fa, Fn const& f)
+{
+  using result_type = detail::call_result_t<Fn, value_type_t<FA>>;
+  static_assert((detail::checked_operation_laws<Op, result_type, Instances>::value & structures::monoid) == structures::monoid, "fold_map requires a monoid");
+  return cats::fold_left(fa, identity_element<result_type>(op), [&op, &f](result_type acc, value_type_t<FA> const& a) {
+    return result_type(op(std::move(acc), f(a)));
+  });
+}
+
+template<class Op, class Instances = instances::lenient, class FA, class Fn>
+detail::call_result_t<Fn, value_type_t<FA>> fold_map(FA const& fa, Fn const& f)
+{
+  return cats::fold_map<Instances>(detail::make_stateless_operation<Op>(), fa, f);
+}
+
+template<class Instances = instances::lenient, class Op, class FA>
+value_type_t<FA> fold(Op const& op, FA const& fa)
+{
+  return cats::fold_map<Instances>(op, fa, detail::identity_fn());
+}
+
+template<class Op, class Instances = instances::lenient, class FA>
+value_type_t<FA> fold(FA const& fa)
+{
+  return cats::fold<Instances>(detail::make_stateless_operation<Op>(), fa);
+}
+
+template<class FA>
+FA pure(value_type_t<FA> const& a)
+{
+  return applicative_traits<FA>::pure(a);
+}
+
+template<class FA, class FB, class Fn>
+map2_result_t<FA, FB, Fn> map2(FA fa, FB fb, Fn const& f)
+{
+  static_assert(std::is_same<rebind_t<FA, value_type_t<FB>>, FB>::value, "map2 requires both arguments to share a type constructor");
+  return applicative_traits<FA>::map2(std::move(fa), std::move(fb), f);
+}
+
+template<class FA, class Fn>
+traverse_result_t<FA, Fn> traverse(FA const& fa, Fn const& f)
+{
+  return traversable_traits<FA>::traverse(fa, f);
+}
+
+template<class FGA>
+traverse_result_t<FGA, detail::identity_fn> sequence(FGA const& fga)
+{
+  return cats::traverse(fga, detail::identity_fn());
+}
+
+namespace detail {
+
+struct push_back_fn {
+  template<class Container, class T>
+  Container operator()(Container c, T x) const
+  {
+    c.push_back(std::move(x));
+    return c;
+  }
+};
+
+}  // namespace detail
+
+template<class A, class Alloc>
+struct type_constructor_traits<std::vector<A, Alloc>> {
+  using value_type = A;
+  template<class B>
+  using rebind = std::vector<B, typename std::allocator_traits<Alloc>::template rebind_alloc<B>>;
+};
+
+template<class A, class Alloc>
+struct functor_traits<std::vector<A, Alloc>> {
+  template<class Fn>
+  static fmap_result_t<std::vector<A, Alloc>, Fn> fmap(std::vector<A, Alloc> const& fa, Fn const& f)
+  {
+    fmap_result_t<std::vector<A, Alloc>, Fn> result;
+    result.reserve(fa.size());
+    for (auto const& a : fa) result.push_back(f(a));
+    return result;
+  }
+};
+
+template<class A, class Alloc>
+struct foldable_traits<std::vector<A, Alloc>> {
+  template<class B, class Fn>
+  static B fold_left(std::vector<A, Alloc> const& fa, B init, Fn const& f)
+  {
+    for (auto const& a : fa) init = f(std::move(init), a);
+    return init;
+  }
+};
+
+// The cartesian product, as for List in Scala's cats.
+template<class A, class Alloc>
+struct applicative_traits<std::vector<A, Alloc>> {
+  static std::vector<A, Alloc> pure(A const& a) { return std::vector<A, Alloc>(1, a); }
+
+  template<class FB, class Fn>
+  static map2_result_t<std::vector<A, Alloc>, FB, Fn> map2(std::vector<A, Alloc> fa, FB fb, Fn const& f)
+  {
+    map2_result_t<std::vector<A, Alloc>, FB, Fn> result;
+    result.reserve(fa.size() * fb.size());
+    for (auto const& a : fa) {
+      for (auto const& b : fb) result.push_back(f(a, b));
+    }
+    return result;
+  }
+};
+
+template<class A, class Alloc>
+struct traversable_traits<std::vector<A, Alloc>> {
+  template<class Fn>
+  static traverse_result_t<std::vector<A, Alloc>, Fn> traverse(std::vector<A, Alloc> const& fa, Fn const& f)
+  {
+    using result_type = traverse_result_t<std::vector<A, Alloc>, Fn>;
+    result_type result = cats::pure<result_type>(value_type_t<result_type>());
+    for (auto const& a : fa) result = cats::map2(std::move(result), f(a), detail::push_back_fn());
+    return result;
+  }
+};
 
 }  // namespace cats
 

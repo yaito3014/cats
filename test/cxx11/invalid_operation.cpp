@@ -1,6 +1,7 @@
 #include <yk/cats.hpp>
 
 #include <functional>
+#include <vector>
 
 namespace cats = yk::cats;
 
@@ -23,6 +24,11 @@ struct offset_add {
   unsigned operator()(unsigned a, unsigned b) const { return a + b - offset; }
 };
 
+// a semilattice without an identity element
+struct maximum {
+  unsigned operator()(unsigned a, unsigned b) const { return a < b ? b : a; }
+};
+
 struct weakened {
   using fallback = cats::instances::strict;
 };
@@ -41,6 +47,9 @@ struct operation_laws<std::plus<unsigned>, unsigned, weakened> : std::integral_c
 #elif defined(YK_CATS_TEST_NOT_DEFAULT_CONSTRUCTIBLE)
 template<>
 struct operation_laws<offset_add, unsigned, instances::strict> : std::integral_constant<law_set, structures::commutative_semigroup> {};
+#elif defined(YK_CATS_TEST_FOLD_WITHOUT_MONOID)
+template<>
+struct operation_laws<maximum, unsigned, instances::strict> : std::integral_constant<law_set, structures::semilattice> {};
 #endif
 
 }  // namespace cats
@@ -62,4 +71,6 @@ unsigned const result = cats::power(midpoint{}, 1u, 2);
 unsigned const result = cats::power<offset_add>(1u, 2);
 #elif defined(YK_CATS_TEST_NON_INTEGER_EXPONENT)
 unsigned const result = cats::power(std::plus<unsigned>{}, 1u, 2.0);
+#elif defined(YK_CATS_TEST_FOLD_WITHOUT_MONOID)
+unsigned const result = cats::fold<maximum, cats::instances::strict>(std::vector<unsigned>{1u});
 #endif
