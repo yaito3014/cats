@@ -1,5 +1,7 @@
 #include <yk/cats.hpp>
 
+#include "maybe.hpp"
+
 #if YK_CATS_CATCH2_MAJOR_VERSION < 3
 #  include <catch2/catch.hpp>
 #else
@@ -9,7 +11,6 @@
 #include <functional>
 #include <string>
 #include <type_traits>
-#include <utility>
 #include <vector>
 
 namespace {
@@ -17,28 +18,8 @@ namespace {
 namespace cats = yk::cats;
 namespace structures = yk::cats::structures;
 
-template<class T>
-class maybe {
-public:
-  maybe() : has_value_(false), value_() {}
-  explicit maybe(T value) : has_value_(true), value_(std::move(value)) {}
-
-  bool has_value() const noexcept { return has_value_; }
-  T const& value() const& noexcept { return value_; }
-  T&& value() && noexcept { return std::move(value_); }
-
-  friend bool operator==(maybe const& a, maybe const& b) { return a.has_value_ == b.has_value_ && (!a.has_value_ || a.value_ == b.value_); }
-
-private:
-  bool has_value_;
-  T value_;
-};
-
-template<class T>
-maybe<T> just(T value)
-{
-  return maybe<T>(std::move(value));
-}
+using yk_cats_test::just;
+using yk_cats_test::maybe;
 
 // Counts copies, so that tests can tell whether traverse moves its accumulator.
 struct copy_counter {
@@ -64,35 +45,6 @@ struct maximum {
 
 namespace yk {
 namespace cats {
-
-template<class T>
-struct type_constructor_traits<maybe<T>> {
-  using value_type = T;
-  template<class U>
-  using rebind = maybe<U>;
-};
-
-template<class T>
-struct functor_traits<maybe<T>> {
-  template<class Fn>
-  static fmap_result_t<maybe<T>, Fn> fmap(maybe<T> const& fa, Fn const& f)
-  {
-    using result_type = fmap_result_t<maybe<T>, Fn>;
-    return fa.has_value() ? result_type(f(fa.value())) : result_type();
-  }
-};
-
-template<class T>
-struct applicative_traits<maybe<T>> {
-  static maybe<T> pure(T const& a) { return maybe<T>(a); }
-
-  template<class FB, class Fn>
-  static map2_result_t<maybe<T>, FB, Fn> map2(maybe<T> fa, FB fb, Fn const& f)
-  {
-    using result_type = map2_result_t<maybe<T>, FB, Fn>;
-    return fa.has_value() && fb.has_value() ? result_type(f(std::move(fa).value(), std::move(fb).value())) : result_type();
-  }
-};
 
 template<>
 struct operation_laws<maximum, unsigned, instances::strict> : std::integral_constant<law_set, structures::bounded_semilattice> {};
