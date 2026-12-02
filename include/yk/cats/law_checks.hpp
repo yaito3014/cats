@@ -1,0 +1,311 @@
+#ifndef YK_ZZ_CATS_LAW_CHECKS_HPP
+#define YK_ZZ_CATS_LAW_CHECKS_HPP
+
+#include <yk/cats.hpp>
+
+#include <tuple>
+#include <type_traits>
+#include <utility>
+
+namespace yk {
+
+namespace cats {
+
+namespace detail {
+
+template<class A>
+struct id {
+  A value;
+};
+
+// G<H<A>> as an applicative over A.
+template<class GHA>
+struct nested {
+  GHA value;
+};
+
+}  // namespace detail
+
+template<class A>
+struct type_constructor_traits<detail::id<A>> {
+  using value_type = A;
+  template<class B>
+  using rebind = detail::id<B>;
+};
+
+template<class A>
+struct functor_traits<detail::id<A>> {
+  template<class Fn>
+  static fmap_result_t<detail::id<A>, Fn> fmap(detail::id<A> const& fa, Fn const& f)
+  {
+    return fmap_result_t<detail::id<A>, Fn>{f(fa.value)};
+  }
+};
+
+template<class A>
+struct applicative_traits<detail::id<A>> {
+  static detail::id<A> pure(A const& a) { return detail::id<A>{a}; }
+
+  template<class FB, class Fn>
+  static map2_result_t<detail::id<A>, FB, Fn> map2(detail::id<A> fa, FB fb, Fn const& f)
+  {
+    return map2_result_t<detail::id<A>, FB, Fn>{f(std::move(fa.value), std::move(fb.value))};
+  }
+};
+
+template<class GHA>
+struct type_constructor_traits<detail::nested<GHA>> {
+  using value_type = value_type_t<value_type_t<GHA>>;
+  template<class B>
+  using rebind = detail::nested<rebind_t<GHA, rebind_t<value_type_t<GHA>, B>>>;
+};
+
+namespace detail {
+
+template<class Fn>
+struct lift_fmap {
+  Fn const& f;
+
+  template<class HA>
+  fmap_result_t<HA, Fn> operator()(HA const& ha) const
+  {
+    return cats::fmap(ha, f);
+  }
+};
+
+template<class Fn>
+struct lift_map2 {
+  Fn const& f;
+
+  template<class HA, class HB>
+  map2_result_t<HA, HB, Fn> operator()(HA ha, HB hb) const
+  {
+    return cats::map2(std::move(ha), std::move(hb), f);
+  }
+};
+
+}  // namespace detail
+
+template<class GHA>
+struct functor_traits<detail::nested<GHA>> {
+  template<class Fn>
+  static fmap_result_t<detail::nested<GHA>, Fn> fmap(detail::nested<GHA> const& fa, Fn const& f)
+  {
+    return fmap_result_t<detail::nested<GHA>, Fn>{cats::fmap(fa.value, detail::lift_fmap<Fn>{f})};
+  }
+};
+
+template<class GHA>
+struct applicative_traits<detail::nested<GHA>> {
+  static detail::nested<GHA> pure(value_type_t<detail::nested<GHA>> const& a) { return detail::nested<GHA>{cats::pure<GHA>(cats::pure<value_type_t<GHA>>(a))}; }
+
+  template<class FB, class Fn>
+  static map2_result_t<detail::nested<GHA>, FB, Fn> map2(detail::nested<GHA> fa, FB fb, Fn const& f)
+  {
+    return map2_result_t<detail::nested<GHA>, FB, Fn>{cats::map2(std::move(fa.value), std::move(fb.value), detail::lift_map2<Fn>{f})};
+  }
+};
+
+namespace detail {
+
+template<class G, class F>
+struct composed {
+  G const& g;
+  F const& f;
+
+  template<class A>
+  call_result_t<G, call_result_t<F, A>> operator()(A const& a) const
+  {
+    return g(f(a));
+  }
+};
+
+template<class F>
+struct wrap_id {
+  F const& f;
+
+  template<class A>
+  id<call_result_t<F, A>> operator()(A const& a) const
+  {
+    return id<call_result_t<F, A>>{f(a)};
+  }
+};
+
+template<class F, class G>
+struct wrap_nested {
+  F const& f;
+  G const& g;
+
+  template<class A>
+  nested<fmap_result_t<call_result_t<F, A>, G>> operator()(A const& a) const
+  {
+    return nested<fmap_result_t<call_result_t<F, A>, G>>{cats::fmap(f(a), g)};
+  }
+};
+
+template<class G>
+struct traverse_with {
+  G const& g;
+
+  template<class FB>
+  traverse_result_t<FB, G> operator()(FB const& fb) const
+  {
+    return cats::traverse(fb, g);
+  }
+};
+
+using unit = std::tuple<>;
+
+struct first_fn {
+  template<class A, class B>
+  A operator()(A const& a, B const&) const
+  {
+    return a;
+  }
+};
+
+struct second_fn {
+  template<class A, class B>
+  B operator()(A const&, B const& b) const
+  {
+    return b;
+  }
+};
+
+template<class Fn>
+struct apply_first {
+  Fn const& f;
+
+  template<class A, class B>
+  call_result_t<Fn, A> operator()(A const& a, B const&) const
+  {
+    return f(a);
+  }
+};
+
+struct make_pair_fn {
+  template<class A, class B>
+  std::pair<A, B> operator()(A const& a, B const& b) const
+  {
+    return std::pair<A, B>(a, b);
+  }
+};
+
+struct flatten_left_fn {
+  template<class A, class B, class C>
+  std::tuple<A, B, C> operator()(std::pair<A, B> const& ab, C const& c) const
+  {
+    return std::tuple<A, B, C>(ab.first, ab.second, c);
+  }
+};
+
+struct flatten_right_fn {
+  template<class A, class B, class C>
+  std::tuple<A, B, C> operator()(A const& a, std::pair<B, C> const& bc) const
+  {
+    return std::tuple<A, B, C>(a, bc.first, bc.second);
+  }
+};
+
+template<class FA, class FB, class FC>
+using triple_t = rebind_t<FA, std::tuple<value_type_t<FA>, value_type_t<FB>, value_type_t<FC>>>;
+
+}  // namespace detail
+
+namespace law_checks {
+
+// The two sides of a law instantiated at sample values; the law holds there iff they are equal.
+template<class T>
+struct equation {
+  T lhs;
+  T rhs;
+
+  bool holds() const { return lhs == rhs; }
+};
+
+// fmap(fa, x -> x) == fa
+template<class FA>
+equation<FA> functor_identity(FA const& fa)
+{
+  return equation<FA>{cats::fmap(fa, detail::identity_fn()), fa};
+}
+
+// fmap(fmap(fa, f), g) == fmap(fa, x -> g(f(x)))
+template<class FA, class F, class G>
+equation<fmap_result_t<fmap_result_t<FA, F>, G>> functor_composition(FA const& fa, F const& f, G const& g)
+{
+  return equation<fmap_result_t<fmap_result_t<FA, F>, G>>{cats::fmap(cats::fmap(fa, f), g), cats::fmap(fa, detail::composed<G, F>{g, f})};
+}
+
+// map2(pure(a), pure(b), f) == pure(f(a, b))
+template<class FA, class B, class Fn>
+equation<map2_result_t<FA, rebind_t<FA, B>, Fn>> applicative_homomorphism(value_type_t<FA> const& a, B const& b, Fn const& f)
+{
+  using result_type = map2_result_t<FA, rebind_t<FA, B>, Fn>;
+  return equation<result_type>{cats::map2(cats::pure<FA>(a), cats::pure<rebind_t<FA, B>>(b), f), cats::pure<result_type>(f(a, b))};
+}
+
+// map2(pure(()), fa, (_, a) -> a) == fa
+template<class FA>
+equation<FA> applicative_left_identity(FA const& fa)
+{
+  return equation<FA>{cats::map2(cats::pure<rebind_t<FA, detail::unit>>(detail::unit()), fa, detail::second_fn()), fa};
+}
+
+// map2(fa, pure(()), (a, _) -> a) == fa
+template<class FA>
+equation<FA> applicative_right_identity(FA const& fa)
+{
+  return equation<FA>{cats::map2(fa, cats::pure<rebind_t<FA, detail::unit>>(detail::unit()), detail::first_fn()), fa};
+}
+
+// map2(map2(fa, fb, pair), fc, flatten) == map2(fa, map2(fb, fc, pair), flatten)
+template<class FA, class FB, class FC>
+equation<detail::triple_t<FA, FB, FC>> applicative_associativity(FA const& fa, FB const& fb, FC const& fc)
+{
+  return equation<detail::triple_t<FA, FB, FC>>{
+      cats::map2(cats::map2(fa, fb, detail::make_pair_fn()), fc, detail::flatten_left_fn()),
+      cats::map2(fa, cats::map2(fb, fc, detail::make_pair_fn()), detail::flatten_right_fn())
+  };
+}
+
+// fmap(fa, f) == map2(fa, pure(()), (a, _) -> f(a))
+template<class FA, class Fn>
+equation<fmap_result_t<FA, Fn>> applicative_fmap(FA const& fa, Fn const& f)
+{
+  return equation<fmap_result_t<FA, Fn>>{cats::fmap(fa, f), cats::map2(fa, cats::pure<rebind_t<FA, detail::unit>>(detail::unit()), detail::apply_first<Fn>{f})};
+}
+
+// traverse in the identity applicative is fmap:
+// traverse(fa, x -> id(f(x))) == id(fmap(fa, f))
+template<class FA, class Fn>
+equation<fmap_result_t<FA, Fn>> traverse_identity(FA const& fa, Fn const& f)
+{
+  return equation<fmap_result_t<FA, Fn>>{cats::traverse(fa, detail::wrap_id<Fn>{f}).value, cats::fmap(fa, f)};
+}
+
+// Traversing with f and then g is one traversal in the nested applicative G<H<_>>:
+// traverse(fa, x -> nested(fmap(f(x), g))) == nested(fmap(traverse(fa, f), fb -> traverse(fb, g)))
+template<class FA, class F, class G>
+equation<fmap_result_t<traverse_result_t<FA, F>, detail::traverse_with<G>>> traverse_composition(FA const& fa, F const& f, G const& g)
+{
+  return equation<fmap_result_t<traverse_result_t<FA, F>, detail::traverse_with<G>>>{
+      cats::traverse(fa, detail::wrap_nested<F, G>{f, g}).value, cats::fmap(cats::traverse(fa, f), detail::traverse_with<G>{g})
+  };
+}
+
+// For an applicative transformation t (t(pure(a)) == pure(a) and t(map2(x, y, h)) == map2(t(x), t(y), h)):
+// t(traverse(fa, f)) == traverse(fa, x -> t(f(x)))
+template<class FA, class Fn, class T>
+equation<traverse_result_t<FA, detail::composed<T, Fn>>> traverse_naturality(FA const& fa, Fn const& f, T const& t)
+{
+  return equation<traverse_result_t<FA, detail::composed<T, Fn>>>{t(cats::traverse(fa, f)), cats::traverse(fa, detail::composed<T, Fn>{t, f})};
+}
+
+}  // namespace law_checks
+
+}  // namespace cats
+
+}  // namespace yk
+
+#endif  // YK_ZZ_CATS_LAW_CHECKS_HPP
