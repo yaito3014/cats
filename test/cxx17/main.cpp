@@ -1,4 +1,5 @@
 #include <yk/cats.hpp>
+#include <yk/cats/law_checks.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -44,4 +45,25 @@ TEST_CASE("traverse with std::optional")
 
   CHECK(cats::traverse(std::optional<int>(1), plus_minus) == (std::vector<std::optional<int>>{1, -1}));
   CHECK(cats::traverse(std::optional<int>(), plus_minus) == (std::vector<std::optional<int>>{std::nullopt}));
+}
+
+TEST_CASE("std::optional satisfies the functor, applicative and traverse laws")
+{
+  namespace law_checks = yk::cats::law_checks;
+  auto const twice = [](int x) { return 2L * x; };
+  auto const plus_one = [](long x) { return x + 1; };
+
+  for (std::optional<int> const& o : {std::optional<int>(1), std::optional<int>()}) {
+    CHECK(law_checks::functor_identity(o).holds());
+    CHECK(law_checks::functor_composition(o, twice, plus_one).holds());
+    CHECK(law_checks::applicative_left_identity(o).holds());
+    CHECK(law_checks::applicative_right_identity(o).holds());
+    CHECK(law_checks::applicative_associativity(o, std::optional<int>(2), std::optional<int>(3)).holds());
+    CHECK(law_checks::applicative_fmap(o, twice).holds());
+    CHECK(law_checks::traverse_identity(o, twice).holds());
+    CHECK(law_checks::traverse_composition(o, plus_minus, positive).holds());
+    CHECK(law_checks::traverse_composition(o, positive, plus_minus).holds());
+  }
+  CHECK(law_checks::applicative_homomorphism<std::optional<int>>(1, 2L, std::plus<long>()).holds());
+  CHECK(law_checks::traverse_composition(std::vector<int>{1, -2}, positive, plus_minus).holds());
 }
