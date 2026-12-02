@@ -62,9 +62,20 @@ struct type_constructor_traits<detail::nested<GHA>> {
 
 namespace detail {
 
+// For a function type F, F const& is F& ([dcl.fct]), but MSVC warns (C4180) when the const is written.
+template<class F, bool = std::is_function<F>::value>
+struct const_ref {
+  using type = F const&;
+};
+
+template<class F>
+struct const_ref<F, true> {
+  using type = F&;
+};
+
 template<class Fn>
 struct lift_fmap {
-  Fn const& f;
+  typename const_ref<Fn>::type f;
 
   template<class HA>
   fmap_result_t<HA, Fn> operator()(HA const& ha) const
@@ -75,7 +86,7 @@ struct lift_fmap {
 
 template<class Fn>
 struct lift_map2 {
-  Fn const& f;
+  typename const_ref<Fn>::type f;
 
   template<class HA, class HB>
   map2_result_t<HA, HB, Fn> operator()(HA ha, HB hb) const
@@ -110,8 +121,8 @@ namespace detail {
 
 template<class G, class F>
 struct composed {
-  G const& g;
-  F const& f;
+  typename const_ref<G>::type g;
+  typename const_ref<F>::type f;
 
   template<class A>
   call_result_t<G, call_result_t<F, A>> operator()(A const& a) const
@@ -122,7 +133,7 @@ struct composed {
 
 template<class F>
 struct wrap_id {
-  F const& f;
+  typename const_ref<F>::type f;
 
   template<class A>
   id<call_result_t<F, A>> operator()(A const& a) const
@@ -133,8 +144,8 @@ struct wrap_id {
 
 template<class F, class G>
 struct wrap_nested {
-  F const& f;
-  G const& g;
+  typename const_ref<F>::type f;
+  typename const_ref<G>::type g;
 
   template<class A>
   nested<fmap_result_t<call_result_t<F, A>, G>> operator()(A const& a) const
@@ -145,7 +156,7 @@ struct wrap_nested {
 
 template<class G>
 struct traverse_with {
-  G const& g;
+  typename const_ref<G>::type g;
 
   template<class FB>
   traverse_result_t<FB, G> operator()(FB const& fb) const
@@ -174,7 +185,7 @@ struct second_fn {
 
 template<class Fn>
 struct apply_first {
-  Fn const& f;
+  typename const_ref<Fn>::type f;
 
   template<class A, class B>
   call_result_t<Fn, A> operator()(A const& a, B const&) const
