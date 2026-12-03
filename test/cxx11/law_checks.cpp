@@ -1,6 +1,6 @@
 #include <yk/cats/law_checks.hpp>
 
-#include "maybe.hpp"
+#include "../maybe.hpp"
 
 #if YK_CATS_CATCH2_MAJOR_VERSION < 3
 #  include <catch2/catch.hpp>
@@ -112,11 +112,13 @@ struct traversable_traits<short_zip<T>> {
 
 namespace {
 
-long twice(int x) { return 2L * x; }
+constexpr long twice(int x) { return 2L * x; }
 
-long plus_one(long x) { return x + 1; }
+constexpr long plus_one(long x) { return x + 1; }
 
-maybe<int> positive(int x) { return x > 0 ? just(x) : maybe<int>(); }
+constexpr maybe<int> positive(int x) { return x > 0 ? just(x) : maybe<int>(); }
+
+constexpr int add(int a, int b) { return a + b; }
 
 std::vector<int> plus_minus(int x) { return std::vector<int>{x, -x}; }
 
@@ -215,4 +217,16 @@ TEST_CASE("traverse laws detect a traversal that visits elements backwards")
 TEST_CASE("traverse naturality detects a transformation that is not applicative")
 {
   CHECK_FALSE(law_checks::traverse_naturality(std::vector<int>{1, 2}, positive, maybe_to_vector_twice()).holds());
+}
+
+TEST_CASE("law checks are usable in constant expressions from C++11")
+{
+  STATIC_REQUIRE(law_checks::functor_identity(just(1)).holds());
+  STATIC_REQUIRE(law_checks::functor_composition(just(1), twice, plus_one).holds());
+  STATIC_REQUIRE(law_checks::applicative_homomorphism<maybe<int>>(1, 2, add).holds());
+  STATIC_REQUIRE(law_checks::applicative_left_identity(just(1)).holds());
+  STATIC_REQUIRE(law_checks::applicative_right_identity(just(1)).holds());
+  STATIC_REQUIRE(law_checks::applicative_fmap(just(1), twice).holds());
+  STATIC_REQUIRE(law_checks::traverse_identity(just(1), twice).holds());
+  STATIC_REQUIRE(law_checks::traverse_composition(just(1), positive, positive).holds());
 }
