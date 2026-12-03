@@ -499,42 +499,42 @@ struct is_nothrow_returnable : std::is_nothrow_move_constructible<T> {};
 
 // False when nothing is declared, so that identity_element reports that instead of failing here.
 template<class Op, class T, bool = has_identity_element_query<Op, T>::value, bool = has_identity_element_traits<Op, T>::value>
-struct is_nothrow_identity_element : std::false_type {};
+struct is_nothrow_identity_element_impl : std::false_type {};
 
 template<class Op, class T, bool HasTraits>
-struct is_nothrow_identity_element<Op, T, true, HasTraits>
+struct is_nothrow_identity_element_impl<Op, T, true, HasTraits>
     : std::integral_constant<
           bool, noexcept(detail::copy_initialize<T>(std::declval<Op const&>().query(identity_element_t<T>()))) && is_nothrow_returnable<T>::value> {};
 
 template<class Op, class T>
-struct is_nothrow_identity_element<Op, T, false, true>
+struct is_nothrow_identity_element_impl<Op, T, false, true>
     : std::integral_constant<
           bool, noexcept(detail::copy_initialize<T>(identity_element_traits<Op, T>::identity_element(std::declval<Op const&>())))
                     && is_nothrow_returnable<T>::value> {};
 
 template<class Op, class T, bool = has_inverse_query<Op, T>::value, bool = has_inverse_traits<Op, T>::value>
-struct is_nothrow_inverse : std::false_type {};
+struct is_nothrow_inverse_impl : std::false_type {};
 
 template<class Op, class T, bool HasTraits>
-struct is_nothrow_inverse<Op, T, true, HasTraits>
+struct is_nothrow_inverse_impl<Op, T, true, HasTraits>
     : std::integral_constant<
           bool,
           noexcept(detail::copy_initialize<T>(std::declval<Op const&>().query(inverse_t(), std::declval<T const&>()))) && is_nothrow_returnable<T>::value> {};
 
 template<class Op, class T>
-struct is_nothrow_inverse<Op, T, false, true>
+struct is_nothrow_inverse_impl<Op, T, false, true>
     : std::integral_constant<
           bool, noexcept(detail::copy_initialize<T>(inverse_traits<Op, T>::inverse(std::declval<Op const&>(), std::declval<T const&>())))
                     && is_nothrow_returnable<T>::value> {};
 
 template<class Op, class T, bool = has_identity_element_query<Op, T>::value>
 struct identity_element_dispatch {
-  static constexpr T identity_element(Op const& op) noexcept(is_nothrow_identity_element<Op, T>::value) { return op.query(identity_element_t<T>()); }
+  static constexpr T identity_element(Op const& op) noexcept(is_nothrow_identity_element_impl<Op, T>::value) { return op.query(identity_element_t<T>()); }
 };
 
 template<class Op, class T>
 struct identity_element_dispatch<Op, T, false> {
-  static constexpr T identity_element(Op const& op) noexcept(is_nothrow_identity_element<Op, T>::value)
+  static constexpr T identity_element(Op const& op) noexcept(is_nothrow_identity_element_impl<Op, T>::value)
   {
     return identity_element_traits<Op, T>::identity_element(op);
   }
@@ -542,12 +542,12 @@ struct identity_element_dispatch<Op, T, false> {
 
 template<class Op, class T, bool = has_inverse_query<Op, T>::value>
 struct inverse_dispatch {
-  static constexpr T inverse(Op const& op, T const& x) noexcept(is_nothrow_inverse<Op, T>::value) { return op.query(inverse_t(), x); }
+  static constexpr T inverse(Op const& op, T const& x) noexcept(is_nothrow_inverse_impl<Op, T>::value) { return op.query(inverse_t(), x); }
 };
 
 template<class Op, class T>
 struct inverse_dispatch<Op, T, false> {
-  static constexpr T inverse(Op const& op, T const& x) noexcept(is_nothrow_inverse<Op, T>::value) { return inverse_traits<Op, T>::inverse(op, x); }
+  static constexpr T inverse(Op const& op, T const& x) noexcept(is_nothrow_inverse_impl<Op, T>::value) { return inverse_traits<Op, T>::inverse(op, x); }
 };
 
 template<class Op>
@@ -559,8 +559,16 @@ constexpr Op make_stateless_operation() noexcept(std::is_nothrow_default_constru
 
 }  // namespace detail
 
+// True when identity_element<T>(op) is declared for an op of type Op const& and cannot throw.
+template<class Op, class T>
+struct is_nothrow_identity_element : detail::is_nothrow_identity_element_impl<Op, T> {};
+
+// True when inverse(op, x) is declared for an op of type Op const& and an x of type T const& and cannot throw.
+template<class Op, class T>
+struct is_nothrow_inverse : detail::is_nothrow_inverse_impl<Op, T> {};
+
 template<class T, class Op>
-constexpr T identity_element(Op const& op) noexcept(detail::is_nothrow_identity_element<Op, T>::value)
+constexpr T identity_element(Op const& op) noexcept(is_nothrow_identity_element<Op, T>::value)
 {
   static_assert(
       detail::has_identity_element_query<Op, T>::value || detail::has_identity_element_traits<Op, T>::value,
@@ -576,7 +584,7 @@ constexpr T identity_element() noexcept(noexcept(identity_element<T>(detail::mak
 }
 
 template<class Op, class T>
-constexpr T inverse(Op const& op, T const& x) noexcept(detail::is_nothrow_inverse<Op, T>::value)
+constexpr T inverse(Op const& op, T const& x) noexcept(is_nothrow_inverse<Op, T>::value)
 {
   static_assert(detail::has_inverse_query<Op, T>::value || detail::has_inverse_traits<Op, T>::value, "no inverse is declared for the operation on the carrier");
   return detail::inverse_dispatch<Op, T>::inverse(op, x);
