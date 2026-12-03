@@ -36,6 +36,11 @@ yk_cats_add_compile_fail_test(
     "must not weaken"
 )
 yk_cats_add_compile_fail_test(
+    11 satisfies_weakened_fallback invalid_operation.cpp
+    YK_CATS_TEST_SATISFIES_WEAKENED_FALLBACK
+    "must not weaken"
+)
+yk_cats_add_compile_fail_test(
     11 missing_identity_element invalid_operation.cpp
     YK_CATS_TEST_MISSING_IDENTITY_ELEMENT
     "no identity element is declared"

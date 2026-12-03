@@ -341,6 +341,20 @@ struct checked_operation_laws {
 template<class Op, class T, class Instances = instances::lenient>
 using operation_structure_tag = structure_tag<detail::checked_operation_laws<Op, T, Instances>::value>;
 
+namespace detail {
+
+template<class Op, class T, law_set Laws, class Instances, bool = declares_laws<operation_laws<Op, T, Instances>>::value>
+struct satisfies_impl : std::false_type {};
+
+template<class Op, class T, law_set Laws, class Instances>
+struct satisfies_impl<Op, T, Laws, Instances, true> : std::integral_constant<bool, (checked_operation_laws<Op, T, Instances>::value & Laws) == Laws> {};
+
+}  // namespace detail
+
+// False rather than ill-formed when no laws are declared, so it can select specializations and overloads.
+template<class Op, class T, law_set Laws, class Instances = instances::lenient>
+struct satisfies : detail::satisfies_impl<Op, T, Laws, Instances> {};
+
 // Keys for op.query(...), which takes precedence over the traits below.
 template<class T>
 struct identity_element_t {};
