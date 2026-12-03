@@ -290,3 +290,19 @@ TEST_CASE("stateless overloads are noexcept exactly when constructing the operat
   STATIC_REQUIRE(!noexcept(cats::identity_element<unsigned, throwing_default_constructor>()));
   STATIC_REQUIRE(!noexcept(cats::inverse<throwing_default_constructor>(1u)));
 }
+
+TEST_CASE("is_nothrow_identity_element and is_nothrow_inverse")
+{
+  STATIC_REQUIRE(cats::is_nothrow_identity_element<std::plus<unsigned>, unsigned>::value);
+  STATIC_REQUIRE(cats::is_nothrow_inverse<std::plus<unsigned>, unsigned>::value);
+  STATIC_REQUIRE(cats::is_nothrow_identity_element<queried, unsigned>::value);
+  STATIC_REQUIRE(cats::is_nothrow_inverse<queried, unsigned>::value);
+
+  STATIC_REQUIRE(!cats::is_nothrow_identity_element<throwing_queried, unsigned>::value);
+  STATIC_REQUIRE(!cats::is_nothrow_inverse<throwing_queried, unsigned>::value);
+  STATIC_REQUIRE(!cats::is_nothrow_identity_element<explicit_constructor_query, explicitly_constructible>::value);
+
+  // false rather than ill-formed when nothing is declared
+  STATIC_REQUIRE(!cats::is_nothrow_identity_element<std::minus<unsigned>, unsigned>::value);
+  STATIC_REQUIRE(!cats::is_nothrow_inverse<std::multiplies<unsigned>, unsigned>::value);
+}
