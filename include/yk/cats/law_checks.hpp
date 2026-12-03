@@ -49,7 +49,7 @@ struct applicative_traits<detail::id<A>> {
   template<class FB, class Fn>
   static constexpr map2_result_t<detail::id<A>, FB, Fn> map2(detail::id<A> fa, FB fb, Fn const& f)
   {
-    return map2_result_t<detail::id<A>, FB, Fn>{f(std::move(fa.value), std::move(fb.value))};
+    return map2_result_t<detail::id<A>, FB, Fn>{f(detail::move(fa.value), detail::move(fb.value))};
   }
 };
 
@@ -80,7 +80,7 @@ struct lift_map2 {
   template<class HA, class HB>
   constexpr map2_result_t<HA, HB, Fn> operator()(HA ha, HB hb) const
   {
-    return cats::map2(std::move(ha), std::move(hb), f);
+    return cats::map2(detail::move(ha), detail::move(hb), f);
   }
 };
 
@@ -105,7 +105,7 @@ struct applicative_traits<detail::nested<GHA>> {
   template<class FB, class Fn>
   static constexpr map2_result_t<detail::nested<GHA>, FB, Fn> map2(detail::nested<GHA> fa, FB fb, Fn const& f)
   {
-    return map2_result_t<detail::nested<GHA>, FB, Fn>{cats::map2(std::move(fa.value), std::move(fb.value), detail::lift_map2<Fn>{f})};
+    return map2_result_t<detail::nested<GHA>, FB, Fn>{cats::map2(detail::move(fa.value), detail::move(fb.value), detail::lift_map2<Fn>{f})};
   }
 };
 

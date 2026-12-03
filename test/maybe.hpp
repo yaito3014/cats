@@ -11,7 +11,7 @@ template<class T>
 class maybe {
 public:
   constexpr maybe() : has_value_(false), value_() {}
-  constexpr explicit maybe(T value) : has_value_(true), value_(std::move(value)) {}
+  constexpr explicit maybe(T value) : has_value_(true), value_(static_cast<T&&>(value)) {}
 
   constexpr bool has_value() const noexcept { return has_value_; }
   constexpr T const& value() const noexcept { return value_; }
@@ -29,7 +29,7 @@ private:
 template<class T>
 constexpr maybe<T> just(T value)
 {
-  return maybe<T>(std::move(value));
+  return maybe<T>(static_cast<T&&>(value));
 }
 
 template<class T>
@@ -67,7 +67,7 @@ struct foldable_traits<yk_cats_test::maybe<T>> {
   template<class B, class Fn>
   static constexpr B fold_left(yk_cats_test::maybe<T> const& fa, B init, Fn const& f)
   {
-    return fa.has_value() ? B(f(std::move(init), fa.value())) : init;
+    return fa.has_value() ? B(f(static_cast<B&&>(init), fa.value())) : init;
   }
 };
 
@@ -78,8 +78,9 @@ struct applicative_traits<yk_cats_test::maybe<T>> {
   template<class FB, class Fn>
   static constexpr map2_result_t<yk_cats_test::maybe<T>, FB, Fn> map2(yk_cats_test::maybe<T> fa, FB fb, Fn const& f)
   {
-    return fa.has_value() && fb.has_value() ? map2_result_t<yk_cats_test::maybe<T>, FB, Fn>(f(take_value(std::move(fa)), take_value(std::move(fb))))
-                                            : map2_result_t<yk_cats_test::maybe<T>, FB, Fn>();
+    return fa.has_value() && fb.has_value()
+               ? map2_result_t<yk_cats_test::maybe<T>, FB, Fn>(f(take_value(static_cast<yk_cats_test::maybe<T>&&>(fa)), take_value(static_cast<FB&&>(fb))))
+               : map2_result_t<yk_cats_test::maybe<T>, FB, Fn>();
   }
 };
 

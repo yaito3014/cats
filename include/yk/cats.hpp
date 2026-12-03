@@ -606,6 +606,13 @@ namespace detail {
 template<class Fn, class... Args>
 using call_result_t = typename std::decay<decltype(std::declval<Fn const&>()(std::declval<Args const&>()...))>::type;
 
+// std::move, which is constexpr only from C++14.
+template<class T>
+constexpr typename std::remove_reference<T>::type&& move(T&& t) noexcept
+{
+  return static_cast<typename std::remove_reference<T>::type&&>(t);
+}
+
 // A function is held by pointer: MSVC warns (C4180) on const written on a function type, and fails to
 // constant-evaluate reads of a reference-to-function member.
 template<class F, bool = std::is_function<F>::value>
@@ -663,7 +670,7 @@ struct fold_map_step {
   template<class A>
   constexpr R operator()(R acc, A const& a) const
   {
-    return R(op(std::move(acc), f(a)));
+    return R(op(detail::move(acc), f(a)));
   }
 };
 
@@ -678,7 +685,7 @@ constexpr fmap_result_t<FA, Fn> fmap(FA const& fa, Fn const& f)
 template<class FA, class B, class Fn>
 constexpr B fold_left(FA const& fa, B init, Fn const& f)
 {
-  return foldable_traits<FA>::fold_left(fa, std::move(init), f);
+  return foldable_traits<FA>::fold_left(fa, detail::move(init), f);
 }
 
 template<class Instances = instances::lenient, class Op, class FA, class Fn>
@@ -717,7 +724,7 @@ template<class FA, class FB, class Fn>
 constexpr map2_result_t<FA, FB, Fn> map2(FA fa, FB fb, Fn const& f)
 {
   static_assert(std::is_same<rebind_t<FA, value_type_t<FB>>, FB>::value, "map2 requires both arguments to share a type constructor");
-  return applicative_traits<FA>::map2(std::move(fa), std::move(fb), f);
+  return applicative_traits<FA>::map2(detail::move(fa), detail::move(fb), f);
 }
 
 template<class FA, class Fn>
@@ -744,7 +751,7 @@ struct push_back_fn {
   template<class Container, class T>
   YK_CATS_DETAIL_CONSTEXPR_VECTOR Container operator()(Container c, T x) const
   {
-    c.push_back(std::move(x));
+    c.push_back(detail::move(x));
     return c;
   }
 };
@@ -775,7 +782,7 @@ struct foldable_traits<std::vector<A, Alloc>> {
   template<class B, class Fn>
   static YK_CATS_DETAIL_CONSTEXPR_VECTOR B fold_left(std::vector<A, Alloc> const& fa, B init, Fn const& f)
   {
-    for (auto const& a : fa) init = f(std::move(init), a);
+    for (auto const& a : fa) init = f(detail::move(init), a);
     return init;
   }
 };
@@ -804,7 +811,7 @@ struct traversable_traits<std::vector<A, Alloc>> {
   {
     using result_type = traverse_result_t<std::vector<A, Alloc>, Fn>;
     result_type result = cats::pure<result_type>(value_type_t<result_type>());
-    for (auto const& a : fa) result = cats::map2(std::move(result), f(a), detail::push_back_fn());
+    for (auto const& a : fa) result = cats::map2(detail::move(result), f(a), detail::push_back_fn());
     return result;
   }
 };
@@ -847,7 +854,7 @@ struct foldable_traits<std::optional<A>> {
   template<class B, class Fn>
   static constexpr B fold_left(std::optional<A> const& fa, B init, Fn const& f)
   {
-    if (fa) return B(f(std::move(init), *fa));
+    if (fa) return B(f(detail::move(init), *fa));
     return init;
   }
 };
@@ -859,7 +866,7 @@ struct applicative_traits<std::optional<A>> {
   template<class FB, class Fn>
   static constexpr map2_result_t<std::optional<A>, FB, Fn> map2(std::optional<A> fa, FB fb, Fn const& f)
   {
-    return fa && fb ? map2_result_t<std::optional<A>, FB, Fn>(f(*std::move(fa), *std::move(fb))) : std::nullopt;
+    return fa && fb ? map2_result_t<std::optional<A>, FB, Fn>(f(*detail::move(fa), *detail::move(fb))) : std::nullopt;
   }
 };
 
