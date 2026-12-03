@@ -6,6 +6,11 @@ yk_cats_add_compile_fail_test(
     "law_set uses a reserved bit"
 )
 yk_cats_add_compile_fail_test(
+    11 satisfies_reserved_bit invalid_law_set.cpp
+    YK_CATS_TEST_SATISFIES_RESERVED_BIT
+    "law_set uses a reserved bit"
+)
+yk_cats_add_compile_fail_test(
     11 selective_without_idempotent invalid_law_set.cpp
     YK_CATS_TEST_SELECTIVE_WITHOUT_IDEMPOTENT
     "selective implies idempotent"

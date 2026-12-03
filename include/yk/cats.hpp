@@ -353,7 +353,9 @@ struct satisfies_impl<Op, T, Laws, Instances, true> : std::integral_constant<boo
 
 // False rather than ill-formed when no laws are declared, so it can select specializations and overloads.
 template<class Op, class T, law_set Laws, class Instances = instances::lenient>
-struct satisfies : detail::satisfies_impl<Op, T, Laws, Instances> {};
+struct satisfies : detail::satisfies_impl<Op, T, Laws, Instances> {
+  static_assert(detail::uses_only_known_laws(Laws), "law_set uses a reserved bit");
+};
 
 // Keys for op.query(...), which takes precedence over the traits below.
 template<class T>
