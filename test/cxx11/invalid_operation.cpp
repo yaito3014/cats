@@ -1,4 +1,5 @@
 #include <yk/cats.hpp>
+#include <yk/cats/law_checks.hpp>
 
 #include <functional>
 #include <vector>
@@ -75,4 +76,6 @@ unsigned const result = cats::power<offset_add>(1u, 2);
 unsigned const result = cats::power(std::plus<unsigned>{}, 1u, 2.0);
 #elif defined(YK_CATS_TEST_FOLD_WITHOUT_MONOID)
 unsigned const result = cats::fold<maximum, cats::instances::strict>(std::vector<unsigned>{1u});
+#elif defined(YK_CATS_TEST_UNDECLARED_LAWS_HOLD)
+bool const result = cats::law_checks::operation_declared_laws_hold(std::minus<unsigned>{}, 1u);
 #endif

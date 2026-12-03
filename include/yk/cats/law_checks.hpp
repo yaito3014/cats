@@ -3,6 +3,7 @@
 
 #include <yk/cats.hpp>
 
+#include <cstddef>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -303,6 +304,198 @@ template<class FA, class Fn, class T>
 constexpr equation<traverse_result_t<FA, detail::composed<T, Fn>>> traverse_naturality(FA const& fa, Fn const& f, T const& t)
 {
   return equation<traverse_result_t<FA, detail::composed<T, Fn>>>{t(cats::traverse(fa, f)), cats::traverse(fa, detail::composed<T, Fn>{t, f})};
+}
+
+// A law requiring value to be one of two values, instantiated at sample values.
+template<class T>
+struct one_of {
+  T value;
+  T first;
+  T second;
+
+  constexpr bool holds() const { return value == first || value == second; }
+};
+
+// op(op(a, b), c) == op(a, op(b, c))
+template<class Op, class T>
+constexpr equation<T> operation_associativity(Op const& op, T const& a, T const& b, T const& c)
+{
+  return equation<T>{op(op(a, b), c), op(a, op(b, c))};
+}
+
+// op(e, a) == a
+template<class Op, class T>
+constexpr equation<T> operation_left_identity(Op const& op, T const& a)
+{
+  return equation<T>{op(cats::identity_element<T>(op), a), a};
+}
+
+// op(a, e) == a
+template<class Op, class T>
+constexpr equation<T> operation_right_identity(Op const& op, T const& a)
+{
+  return equation<T>{op(a, cats::identity_element<T>(op)), a};
+}
+
+// op(inverse(a), a) == e
+template<class Op, class T>
+constexpr equation<T> operation_left_inverse(Op const& op, T const& a)
+{
+  return equation<T>{op(cats::inverse(op, a), a), cats::identity_element<T>(op)};
+}
+
+// op(a, inverse(a)) == e
+template<class Op, class T>
+constexpr equation<T> operation_right_inverse(Op const& op, T const& a)
+{
+  return equation<T>{op(a, cats::inverse(op, a)), cats::identity_element<T>(op)};
+}
+
+// op(a, b) == op(b, a)
+template<class Op, class T>
+constexpr equation<T> operation_commutativity(Op const& op, T const& a, T const& b)
+{
+  return equation<T>{op(a, b), op(b, a)};
+}
+
+// op(a, a) == a
+template<class Op, class T>
+constexpr equation<T> operation_idempotence(Op const& op, T const& a)
+{
+  return equation<T>{op(a, a), a};
+}
+
+// op(a, b) is a or b
+template<class Op, class T>
+constexpr one_of<T> operation_selectivity(Op const& op, T const& a, T const& b)
+{
+  return one_of<T>{op(a, b), a, b};
+}
+
+}  // namespace law_checks
+
+namespace detail {
+
+template<class T, std::size_t N>
+struct sample_set {
+  T values[N];
+};
+
+template<class Check, class T>
+struct bound_check {
+  Check check;
+  T first;
+
+  template<class Op, class... Ts>
+  constexpr bool operator()(Op const& op, Ts const&... rest) const
+  {
+    return check(op, first, rest...);
+  }
+};
+
+// Whether check holds for every choice of Arity samples, with repetition.
+template<std::size_t Arity>
+struct for_all_samples {
+  template<class Check, class Op, class T, std::size_t N>
+  static constexpr bool holds(Check const& check, Op const& op, sample_set<T, N> const& xs, std::size_t i = 0)
+  {
+    return i == N || (for_all_samples<Arity - 1>::holds(bound_check<Check, T>{check, xs.values[i]}, op, xs) && holds(check, op, xs, i + 1));
+  }
+};
+
+template<>
+struct for_all_samples<0> {
+  template<class Check, class Op, class T, std::size_t N>
+  static constexpr bool holds(Check const& check, Op const& op, sample_set<T, N> const&)
+  {
+    return check(op);
+  }
+};
+
+// Instantiates nothing of check unless the law is declared, since checking it may need an identity element or inverses.
+template<bool Declared, std::size_t Arity>
+struct for_all_samples_if_declared : for_all_samples<Arity> {};
+
+template<std::size_t Arity>
+struct for_all_samples_if_declared<false, Arity> {
+  template<class Check, class Op, class T, std::size_t N>
+  static constexpr bool holds(Check const&, Op const&, sample_set<T, N> const&)
+  {
+    return true;
+  }
+};
+
+struct associativity_check {
+  template<class Op, class T>
+  constexpr bool operator()(Op const& op, T const& a, T const& b, T const& c) const
+  {
+    return law_checks::operation_associativity(op, a, b, c).holds();
+  }
+};
+
+struct identity_check {
+  template<class Op, class T>
+  constexpr bool operator()(Op const& op, T const& a) const
+  {
+    return law_checks::operation_left_identity(op, a).holds() && law_checks::operation_right_identity(op, a).holds();
+  }
+};
+
+struct inverse_check {
+  template<class Op, class T>
+  constexpr bool operator()(Op const& op, T const& a) const
+  {
+    return law_checks::operation_left_inverse(op, a).holds() && law_checks::operation_right_inverse(op, a).holds();
+  }
+};
+
+struct commutativity_check {
+  template<class Op, class T>
+  constexpr bool operator()(Op const& op, T const& a, T const& b) const
+  {
+    return law_checks::operation_commutativity(op, a, b).holds();
+  }
+};
+
+struct idempotence_check {
+  template<class Op, class T>
+  constexpr bool operator()(Op const& op, T const& a) const
+  {
+    return law_checks::operation_idempotence(op, a).holds();
+  }
+};
+
+struct selectivity_check {
+  template<class Op, class T>
+  constexpr bool operator()(Op const& op, T const& a, T const& b) const
+  {
+    return law_checks::operation_selectivity(op, a, b).holds();
+  }
+};
+
+template<law_set Laws, class Op, class T, std::size_t N>
+constexpr bool declared_laws_hold(Op const& op, sample_set<T, N> const& xs)
+{
+  return for_all_samples_if_declared<(Laws & laws::associative) != 0, 3>::holds(associativity_check(), op, xs)
+         && for_all_samples_if_declared<(Laws & laws::unital) != 0, 1>::holds(identity_check(), op, xs)
+         && for_all_samples_if_declared<(Laws & structures::group) == structures::group, 1>::holds(inverse_check(), op, xs)
+         && for_all_samples_if_declared<(Laws & laws::commutative) != 0, 2>::holds(commutativity_check(), op, xs)
+         && for_all_samples_if_declared<(Laws & laws::idempotent) != 0, 1>::holds(idempotence_check(), op, xs)
+         && for_all_samples_if_declared<(Laws & laws::selective) != 0, 2>::holds(selectivity_check(), op, xs);
+}
+
+}  // namespace detail
+
+namespace law_checks {
+
+// Whether every law declared for op on T holds for every choice of the samples.
+// Divisibility is checked through the inverse laws, which imply it only in a group.
+template<class Instances = instances::lenient, class Op, class T, class... Ts>
+constexpr bool operation_declared_laws_hold(Op const& op, T const& sample, Ts const&... samples)
+{
+  return detail::declared_laws_hold<detail::checked_operation_laws<Op, T, Instances>::value>(
+      op, detail::sample_set<T, 1 + sizeof...(Ts)>{{sample, samples...}}
+  );
 }
 
 }  // namespace law_checks

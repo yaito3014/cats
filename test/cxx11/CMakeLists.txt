@@ -1,4 +1,4 @@
-yk_cats_add_test_suite(11 main.cpp operation_laws.cpp power.cpp traverse.cpp law_checks.cpp)
+yk_cats_add_test_suite(11 main.cpp operation_laws.cpp power.cpp traverse.cpp law_checks.cpp operation_law_checks.cpp)
 
 yk_cats_add_compile_fail_test(
     11 reserved_bit invalid_law_set.cpp
@@ -74,4 +74,9 @@ yk_cats_add_compile_fail_test(
     11 fold_without_monoid invalid_operation.cpp
     YK_CATS_TEST_FOLD_WITHOUT_MONOID
     "fold_map requires a monoid"
+)
+yk_cats_add_compile_fail_test(
+    11 undeclared_laws_hold invalid_operation.cpp
+    YK_CATS_TEST_UNDECLARED_LAWS_HOLD
+    "no laws are declared"
 )
