@@ -54,11 +54,15 @@ struct operation_laws<maximum, unsigned, instances::strict> : std::integral_cons
 
 namespace {
 
-maybe<int> positive(int x) { return x > 0 ? just(x) : maybe<int>(); }
+constexpr maybe<int> positive(int x) { return x > 0 ? just(x) : maybe<int>(); }
 
 std::vector<int> plus_minus(int x) { return std::vector<int>{x, -x}; }
 
-long twice(int x) { return 2L * x; }
+constexpr long twice(int x) { return 2L * x; }
+
+constexpr unsigned square(int x) { return static_cast<unsigned>(x * x); }
+
+constexpr int add(int a, int b) { return a + b; }
 
 unsigned length(std::string const& s) { return static_cast<unsigned>(s.size()); }
 
@@ -138,4 +142,16 @@ TEST_CASE("sequence")
   CHECK(cats::sequence(std::vector<maybe<int>>{just(1), just(2)}) == just(std::vector<int>{1, 2}));
   CHECK(cats::sequence(std::vector<maybe<int>>{just(1), maybe<int>()}) == maybe<std::vector<int>>());
   CHECK(cats::sequence(std::vector<std::vector<int>>{{1, 2}, {3}}) == (std::vector<std::vector<int>>{{1, 3}, {2, 3}}));
+}
+
+TEST_CASE("the functor hierarchy is usable in constant expressions from C++11")
+{
+  STATIC_REQUIRE(cats::fmap(just(3), twice) == just(6L));
+  STATIC_REQUIRE(cats::fold_left(just(3u), 5u, maximum()) == 5u);
+  STATIC_REQUIRE(cats::fold_map<cats::instances::strict>(maximum(), just(3), square) == 9u);
+  STATIC_REQUIRE(cats::fold<maximum, cats::instances::strict>(maybe<unsigned>()) == 0u);
+  STATIC_REQUIRE(cats::pure<maybe<int>>(1) == just(1));
+  STATIC_REQUIRE(cats::map2(just(1), just(2), add) == just(3));
+  STATIC_REQUIRE(cats::traverse(just(-1), positive) == maybe<maybe<int>>());
+  STATIC_REQUIRE(cats::sequence(just(just(1))) == just(just(1)));
 }
