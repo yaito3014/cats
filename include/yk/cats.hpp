@@ -484,6 +484,7 @@ struct inverse_traits : detail::builtin_inverse<detail::builtin_operation_with_l
 namespace detail {
 
 // Declared only: noexcept(detail::copy_initialize<T>(e)) tells whether copy-initializing a T from e can throw.
+// It takes e itself rather than its type: from C++17, a prvalue of type T initializes the parameter without a move.
 template<class T>
 void copy_initialize(T) noexcept;
 
