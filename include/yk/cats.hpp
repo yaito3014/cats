@@ -606,15 +606,16 @@ namespace detail {
 template<class Fn, class... Args>
 using call_result_t = typename std::decay<decltype(std::declval<Fn const&>()(std::declval<Args const&>()...))>::type;
 
-// For a function type F, F const& is F& ([dcl.fct]), but MSVC warns (C4180) when the const is written.
+// A function is held by pointer: MSVC warns (C4180) on const written on a function type, and fails to
+// constant-evaluate reads of a reference-to-function member.
 template<class F, bool = std::is_function<F>::value>
-struct const_ref {
+struct callable_ref {
   using type = F const&;
 };
 
 template<class F>
-struct const_ref<F, true> {
-  using type = F&;
+struct callable_ref<F, true> {
+  using type = F*;
 };
 
 }  // namespace detail
@@ -656,8 +657,8 @@ struct identity_fn {
 
 template<class Op, class Fn, class R>
 struct fold_map_step {
-  typename const_ref<Op>::type op;
-  typename const_ref<Fn>::type f;
+  typename callable_ref<Op>::type op;
+  typename callable_ref<Fn>::type f;
 
   template<class A>
   constexpr R operator()(R acc, A const& a) const

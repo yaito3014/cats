@@ -64,7 +64,7 @@ namespace detail {
 
 template<class Fn>
 struct lift_fmap {
-  typename const_ref<Fn>::type f;
+  typename callable_ref<Fn>::type f;
 
   template<class HA>
   constexpr fmap_result_t<HA, Fn> operator()(HA const& ha) const
@@ -75,7 +75,7 @@ struct lift_fmap {
 
 template<class Fn>
 struct lift_map2 {
-  typename const_ref<Fn>::type f;
+  typename callable_ref<Fn>::type f;
 
   template<class HA, class HB>
   constexpr map2_result_t<HA, HB, Fn> operator()(HA ha, HB hb) const
@@ -113,8 +113,8 @@ namespace detail {
 
 template<class G, class F>
 struct composed {
-  typename const_ref<G>::type g;
-  typename const_ref<F>::type f;
+  typename callable_ref<G>::type g;
+  typename callable_ref<F>::type f;
 
   template<class A>
   constexpr call_result_t<G, call_result_t<F, A>> operator()(A const& a) const
@@ -125,7 +125,7 @@ struct composed {
 
 template<class F>
 struct wrap_id {
-  typename const_ref<F>::type f;
+  typename callable_ref<F>::type f;
 
   template<class A>
   constexpr id<call_result_t<F, A>> operator()(A const& a) const
@@ -136,8 +136,8 @@ struct wrap_id {
 
 template<class F, class G>
 struct wrap_nested {
-  typename const_ref<F>::type f;
-  typename const_ref<G>::type g;
+  typename callable_ref<F>::type f;
+  typename callable_ref<G>::type g;
 
   template<class A>
   constexpr nested<fmap_result_t<call_result_t<F, A>, G>> operator()(A const& a) const
@@ -148,7 +148,7 @@ struct wrap_nested {
 
 template<class G>
 struct traverse_with {
-  typename const_ref<G>::type g;
+  typename callable_ref<G>::type g;
 
   template<class FB>
   constexpr traverse_result_t<FB, G> operator()(FB const& fb) const
@@ -177,7 +177,7 @@ struct second_fn {
 
 template<class Fn>
 struct apply_first {
-  typename const_ref<Fn>::type f;
+  typename callable_ref<Fn>::type f;
 
   template<class A, class B>
   constexpr call_result_t<Fn, A> operator()(A const& a, B const&) const
