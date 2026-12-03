@@ -41,7 +41,7 @@ namespace cats {
 #if defined(YK_CATS_TEST_NOT_ASSOCIATIVE)
 template<>
 struct operation_laws<midpoint, unsigned, instances::strict> : std::integral_constant<law_set, structures::commutative_magma> {};
-#elif defined(YK_CATS_TEST_WEAKENED_FALLBACK)
+#elif defined(YK_CATS_TEST_WEAKENED_FALLBACK) || defined(YK_CATS_TEST_SATISFIES_WEAKENED_FALLBACK)
 template<>
 struct operation_laws<std::plus<unsigned>, unsigned, weakened> : std::integral_constant<law_set, structures::commutative_monoid> {};
 #elif defined(YK_CATS_TEST_NOT_DEFAULT_CONSTRUCTIBLE)
@@ -61,6 +61,8 @@ cats::operation_structure_tag<std::minus<unsigned>, unsigned> const tag = nullpt
 cats::operation_structure_tag<std::plus<int>, int, cats::instances::strict> const tag = nullptr;
 #elif defined(YK_CATS_TEST_WEAKENED_FALLBACK)
 cats::operation_structure_tag<std::plus<unsigned>, unsigned, weakened> const tag = nullptr;
+#elif defined(YK_CATS_TEST_SATISFIES_WEAKENED_FALLBACK)
+bool const result = cats::satisfies<std::plus<unsigned>, unsigned, cats::structures::monoid, weakened>::value;
 #elif defined(YK_CATS_TEST_MISSING_IDENTITY_ELEMENT)
 unsigned const result = cats::identity_element<unsigned>(add{});
 #elif defined(YK_CATS_TEST_MISSING_INVERSE)

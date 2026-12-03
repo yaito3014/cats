@@ -137,6 +137,25 @@ TEST_CASE("operation_structure_tag dispatches on the declared laws")
   );
 }
 
+TEST_CASE("satisfies tells whether the declared laws include a structure")
+{
+  STATIC_REQUIRE(cats::satisfies<std::plus<unsigned>, unsigned, structures::monoid>::value);
+  STATIC_REQUIRE(cats::satisfies<std::plus<unsigned>, unsigned, structures::commutative_group>::value);
+  STATIC_REQUIRE(!cats::satisfies<std::multiplies<unsigned>, unsigned, structures::group>::value);
+  STATIC_REQUIRE(cats::satisfies<std::plus<int>, int, structures::group>::value);
+
+  STATIC_REQUIRE(cats::satisfies<max_op, unsigned, structures::semilattice, instances::strict>::value);
+  STATIC_REQUIRE(!cats::satisfies<max_op, unsigned, structures::monoid, instances::strict>::value);
+  STATIC_REQUIRE(cats::satisfies<max_op, unsigned, structures::bounded_semilattice | yk::cats::laws::selective, extended>::value);
+}
+
+TEST_CASE("satisfies is false when no laws are declared")
+{
+  STATIC_REQUIRE(!cats::satisfies<std::minus<unsigned>, unsigned, structures::magma>::value);
+  STATIC_REQUIRE(!cats::satisfies<std::plus<int>, int, structures::magma, instances::strict>::value);
+  STATIC_REQUIRE(!cats::satisfies<std::plus<int>, long, structures::magma>::value);
+}
+
 TEST_CASE("identity elements and inverses of the standard operations")
 {
   STATIC_REQUIRE(cats::identity_element<unsigned>(std::plus<unsigned>{}) == 0u);
