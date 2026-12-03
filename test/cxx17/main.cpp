@@ -12,7 +12,7 @@ namespace {
 
 namespace cats = yk::cats;
 
-std::optional<int> positive(int x) { return x > 0 ? std::optional<int>(x) : std::nullopt; }
+constexpr std::optional<int> positive(int x) { return x > 0 ? std::optional<int>(x) : std::nullopt; }
 
 std::vector<int> plus_minus(int x) { return std::vector<int>{x, -x}; }
 
@@ -66,4 +66,11 @@ TEST_CASE("std::optional satisfies the functor, applicative and traverse laws")
   }
   CHECK(law_checks::applicative_homomorphism<std::optional<int>>(1, 2L, std::plus<long>()).holds());
   CHECK(law_checks::traverse_composition(std::vector<int>{1, -2}, positive, plus_minus).holds());
+}
+
+TEST_CASE("traverse of std::optional is usable in constant expressions")
+{
+  STATIC_REQUIRE(cats::traverse(std::optional<int>(1), positive) == std::optional<std::optional<int>>(std::optional<int>(1)));
+  STATIC_REQUIRE(cats::traverse(std::optional<int>(-1), positive) == std::nullopt);
+  STATIC_REQUIRE(cats::traverse(std::optional<int>(), positive) == std::optional<std::optional<int>>(std::optional<int>()));
 }
