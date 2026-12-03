@@ -26,6 +26,11 @@ struct claims_selective_or {
   constexpr unsigned operator()(unsigned a, unsigned b) const noexcept { return a | b; }
 };
 
+// declared commutative
+struct claims_commutative_subtract {
+  constexpr unsigned operator()(unsigned a, unsigned b) const noexcept { return a - b; }
+};
+
 struct wrong_identity_add {
   constexpr unsigned operator()(unsigned a, unsigned b) const noexcept { return a + b; }
 };
@@ -67,6 +72,9 @@ template<>
 struct identity_element_traits<claims_selective_or, unsigned> {
   static constexpr unsigned identity_element(claims_selective_or const&) noexcept { return 0; }
 };
+
+template<>
+struct operation_laws<claims_commutative_subtract, unsigned, instances::strict> : std::integral_constant<law_set, structures::commutative_magma> {};
 
 template<>
 struct operation_laws<wrong_identity_add, unsigned, instances::strict> : std::integral_constant<law_set, structures::commutative_monoid> {};
@@ -131,6 +139,34 @@ TEST_CASE("selectivity keeps the result and both candidates")
   CHECK(s.second == 2u);
 }
 
+TEST_CASE("the declared laws hold for lawful operations")
+{
+  CHECK(law_checks::operation_declared_laws_hold<cats::instances::strict>(add(), 0u, 1u, 2u, 0u - 1u));
+  CHECK(law_checks::operation_declared_laws_hold<cats::instances::strict>(maximum(), 0u, 1u, 2u));
+
+  CHECK(law_checks::operation_declared_laws_hold(std::plus<unsigned>(), 0u, 1u, 2u, 0u - 1u));
+  CHECK(law_checks::operation_declared_laws_hold(std::multiplies<unsigned>(), 0u, 1u, 3u, 0u - 1u));
+  CHECK(law_checks::operation_declared_laws_hold(std::bit_and<unsigned>(), 0u, 1u, 6u, 0u - 1u));
+  CHECK(law_checks::operation_declared_laws_hold(std::bit_or<unsigned>(), 0u, 1u, 6u, 0u - 1u));
+  CHECK(law_checks::operation_declared_laws_hold(std::bit_xor<unsigned>(), 0u, 1u, 6u, 0u - 1u));
+  CHECK(law_checks::operation_declared_laws_hold(std::bit_and<bool>(), false, true));
+  CHECK(law_checks::operation_declared_laws_hold(std::plus<int>(), -2, 0, 3));
+}
+
+TEST_CASE("the declared laws detect a wrong declaration")
+{
+  CHECK_FALSE(law_checks::operation_declared_laws_hold<cats::instances::strict>(claims_selective_or(), 1u, 2u));
+  CHECK_FALSE(law_checks::operation_declared_laws_hold<cats::instances::strict>(wrong_identity_add(), 5u));
+  CHECK_FALSE(law_checks::operation_declared_laws_hold<cats::instances::strict>(wrong_inverse_add(), 5u));
+}
+
+TEST_CASE("the declared laws are checked at every choice of samples")
+{
+  // a - b == b - a when a == b, so only a choice other than the samples in order breaks commutativity
+  CHECK(law_checks::operation_commutativity(claims_commutative_subtract(), 1u, 1u).holds());
+  CHECK_FALSE(law_checks::operation_declared_laws_hold<cats::instances::strict>(claims_commutative_subtract(), 1u, 1u, 2u));
+}
+
 TEST_CASE("operation law checks are usable in constant expressions from C++11")
 {
   STATIC_REQUIRE(law_checks::operation_associativity(add(), 1u, 2u, 3u).holds());
@@ -141,4 +177,7 @@ TEST_CASE("operation law checks are usable in constant expressions from C++11")
   STATIC_REQUIRE(law_checks::operation_commutativity(add(), 1u, 2u).holds());
   STATIC_REQUIRE(law_checks::operation_idempotence(maximum(), 5u).holds());
   STATIC_REQUIRE(law_checks::operation_selectivity(maximum(), 1u, 2u).holds());
+  STATIC_REQUIRE(law_checks::operation_declared_laws_hold<cats::instances::strict>(add(), 0u, 1u, 2u, 0u - 1u));
+  STATIC_REQUIRE(law_checks::operation_declared_laws_hold<cats::instances::strict>(maximum(), 0u, 1u, 2u));
+  STATIC_REQUIRE(!law_checks::operation_declared_laws_hold<cats::instances::strict>(claims_commutative_subtract(), 1u, 1u, 2u));
 }

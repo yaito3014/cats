@@ -65,3 +65,8 @@ yk_cats_add_compile_fail_test(
     YK_CATS_TEST_FOLD_WITHOUT_MONOID
     "fold_map requires a monoid"
 )
+yk_cats_add_compile_fail_test(
+    11 undeclared_laws_hold invalid_operation.cpp
+    YK_CATS_TEST_UNDECLARED_LAWS_HOLD
+    "no laws are declared"
+)
