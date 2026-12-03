@@ -305,6 +305,72 @@ constexpr equation<traverse_result_t<FA, detail::composed<T, Fn>>> traverse_natu
   return equation<traverse_result_t<FA, detail::composed<T, Fn>>>{t(cats::traverse(fa, f)), cats::traverse(fa, detail::composed<T, Fn>{t, f})};
 }
 
+// A law requiring value to be one of two values, instantiated at sample values.
+template<class T>
+struct one_of {
+  T value;
+  T first;
+  T second;
+
+  constexpr bool holds() const { return value == first || value == second; }
+};
+
+// op(op(a, b), c) == op(a, op(b, c))
+template<class Op, class T>
+constexpr equation<T> operation_associativity(Op const& op, T const& a, T const& b, T const& c)
+{
+  return equation<T>{op(op(a, b), c), op(a, op(b, c))};
+}
+
+// op(e, a) == a
+template<class Op, class T>
+constexpr equation<T> operation_left_identity(Op const& op, T const& a)
+{
+  return equation<T>{op(cats::identity_element<T>(op), a), a};
+}
+
+// op(a, e) == a
+template<class Op, class T>
+constexpr equation<T> operation_right_identity(Op const& op, T const& a)
+{
+  return equation<T>{op(a, cats::identity_element<T>(op)), a};
+}
+
+// op(inverse(a), a) == e
+template<class Op, class T>
+constexpr equation<T> operation_left_inverse(Op const& op, T const& a)
+{
+  return equation<T>{op(cats::inverse(op, a), a), cats::identity_element<T>(op)};
+}
+
+// op(a, inverse(a)) == e
+template<class Op, class T>
+constexpr equation<T> operation_right_inverse(Op const& op, T const& a)
+{
+  return equation<T>{op(a, cats::inverse(op, a)), cats::identity_element<T>(op)};
+}
+
+// op(a, b) == op(b, a)
+template<class Op, class T>
+constexpr equation<T> operation_commutativity(Op const& op, T const& a, T const& b)
+{
+  return equation<T>{op(a, b), op(b, a)};
+}
+
+// op(a, a) == a
+template<class Op, class T>
+constexpr equation<T> operation_idempotence(Op const& op, T const& a)
+{
+  return equation<T>{op(a, a), a};
+}
+
+// op(a, b) is a or b
+template<class Op, class T>
+constexpr one_of<T> operation_selectivity(Op const& op, T const& a, T const& b)
+{
+  return one_of<T>{op(a, b), a, b};
+}
+
 }  // namespace law_checks
 
 }  // namespace cats

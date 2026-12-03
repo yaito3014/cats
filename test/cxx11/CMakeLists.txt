@@ -1,4 +1,4 @@
-yk_cats_add_test_suite(11 main.cpp operation_laws.cpp power.cpp traverse.cpp law_checks.cpp)
+yk_cats_add_test_suite(11 main.cpp operation_laws.cpp power.cpp traverse.cpp law_checks.cpp operation_law_checks.cpp)
 
 yk_cats_add_compile_fail_test(
     11 reserved_bit invalid_law_set.cpp
