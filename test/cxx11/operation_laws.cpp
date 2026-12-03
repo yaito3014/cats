@@ -65,6 +65,24 @@ struct converting_query {
   throwing_conversion query(cats::inverse_t, unsigned) const noexcept { return throwing_conversion(); }
 };
 
+struct converts_implicitly;
+
+// Direct-initialization from converts_implicitly would pick the non-throwing explicit constructor, but returning one
+// copy-initializes the carrier and so calls the potentially-throwing conversion function.
+struct explicitly_constructible {
+  explicitly_constructible() noexcept {}
+  explicit explicitly_constructible(converts_implicitly const&) noexcept {}
+};
+
+struct converts_implicitly {
+  operator explicitly_constructible() const { return explicitly_constructible(); }
+};
+
+struct explicit_constructor_query {
+  converts_implicitly query(cats::identity_element_t<explicitly_constructible>) const noexcept { return converts_implicitly(); }
+  converts_implicitly query(cats::inverse_t, explicitly_constructible const&) const noexcept { return converts_implicitly(); }
+};
+
 // Copying cannot throw but moving can, so only returning by value before C++17 can throw.
 struct throwing_move {
   throwing_move() noexcept {}
@@ -251,6 +269,8 @@ TEST_CASE("identity_element and inverse are noexcept exactly when what they disp
   STATIC_REQUIRE(!noexcept(cats::inverse(throwing_traits{}, 1u)));
   STATIC_REQUIRE(!noexcept(cats::identity_element<unsigned>(converting_query{})));
   STATIC_REQUIRE(!noexcept(cats::inverse(converting_query{}, 1u)));
+  STATIC_REQUIRE(!noexcept(cats::identity_element<explicitly_constructible>(explicit_constructor_query{})));
+  STATIC_REQUIRE(!noexcept(cats::inverse(explicit_constructor_query{}, explicitly_constructible())));
 
 #if defined(__cpp_guaranteed_copy_elision) && __cpp_guaranteed_copy_elision >= 201606L
   STATIC_REQUIRE(noexcept(cats::identity_element<throwing_move>(returns_lvalue{})));
