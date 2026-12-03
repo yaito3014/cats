@@ -1,6 +1,6 @@
 #include <yk/cats/law_checks.hpp>
 
-#include "maybe.hpp"
+#include "../maybe.hpp"
 
 #if YK_CATS_CATCH2_MAJOR_VERSION < 3
 #  include <catch2/catch.hpp>
