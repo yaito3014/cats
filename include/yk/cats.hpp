@@ -388,10 +388,22 @@ struct builtin_identity_element<builtin_operation::bit_and, T> {
 };
 
 template<class T>
-struct builtin_identity_element<builtin_operation::bit_or, T> : builtin_identity_element<builtin_operation::plus, T> {};
+struct builtin_identity_element<builtin_operation::bit_or, T> {
+  template<class Op>
+  static constexpr T identity_element(Op const&) noexcept
+  {
+    return T(0);
+  }
+};
 
 template<class T>
-struct builtin_identity_element<builtin_operation::bit_xor, T> : builtin_identity_element<builtin_operation::plus, T> {};
+struct builtin_identity_element<builtin_operation::bit_xor, T> {
+  template<class Op>
+  static constexpr T identity_element(Op const&) noexcept
+  {
+    return T(0);
+  }
+};
 
 template<builtin_operation Op, class T>
 struct builtin_inverse {};
