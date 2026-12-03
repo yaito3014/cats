@@ -48,6 +48,44 @@ struct extended {
   using fallback = instances::lenient;
 };
 
+struct throwing_queried {
+  unsigned query(cats::identity_element_t<unsigned>) const { return 0; }
+  unsigned query(cats::inverse_t, unsigned x) const { return x; }
+};
+
+struct throwing_traits {};
+
+struct throwing_conversion {
+  operator unsigned() const { return 0; }
+};
+
+// The queries cannot throw, but converting their results to the carrier can.
+struct converting_query {
+  throwing_conversion query(cats::identity_element_t<unsigned>) const noexcept { return throwing_conversion(); }
+  throwing_conversion query(cats::inverse_t, unsigned) const noexcept { return throwing_conversion(); }
+};
+
+// Copying cannot throw but moving can, so only returning by value before C++17 can throw.
+struct throwing_move {
+  throwing_move() noexcept {}
+  throwing_move(throwing_move const&) noexcept {}
+  throwing_move(throwing_move&&) noexcept(false) {}
+};
+
+struct returns_lvalue {
+  throwing_move const& query(cats::identity_element_t<throwing_move>) const noexcept
+  {
+    static throwing_move const e;
+    return e;
+  }
+};
+
+struct throwing_default_constructor {
+  throwing_default_constructor() {}
+  unsigned query(cats::identity_element_t<unsigned>) const noexcept { return 0; }
+  unsigned query(cats::inverse_t, unsigned x) const noexcept { return x; }
+};
+
 }  // namespace
 
 namespace yk {
@@ -71,6 +109,16 @@ struct identity_element_traits<queried, unsigned> {
 template<>
 struct inverse_traits<queried, unsigned> {
   static constexpr unsigned inverse(queried const&, unsigned x) noexcept { return x + 2; }
+};
+
+template<>
+struct identity_element_traits<throwing_traits, unsigned> {
+  static unsigned identity_element(throwing_traits const&) { return 0; }
+};
+
+template<>
+struct inverse_traits<throwing_traits, unsigned> {
+  static unsigned inverse(throwing_traits const&, unsigned x) { return x; }
 };
 
 }  // namespace cats
@@ -188,4 +236,37 @@ TEST_CASE("stateless overloads of identity_element and inverse")
   // a default-constructed operation still answers member queries
   STATIC_REQUIRE(cats::identity_element<unsigned, queried>() == 1u);
   STATIC_REQUIRE(cats::inverse<queried>(3u) == 4u);
+}
+
+TEST_CASE("identity_element and inverse are noexcept exactly when what they dispatch to is")
+{
+  STATIC_REQUIRE(noexcept(cats::identity_element<unsigned>(std::plus<unsigned>{})));
+  STATIC_REQUIRE(noexcept(cats::inverse(std::plus<unsigned>{}, 1u)));
+  STATIC_REQUIRE(noexcept(cats::identity_element<unsigned>(queried{})));
+  STATIC_REQUIRE(noexcept(cats::inverse(queried{}, 1u)));
+
+  STATIC_REQUIRE(!noexcept(cats::identity_element<unsigned>(throwing_queried{})));
+  STATIC_REQUIRE(!noexcept(cats::inverse(throwing_queried{}, 1u)));
+  STATIC_REQUIRE(!noexcept(cats::identity_element<unsigned>(throwing_traits{})));
+  STATIC_REQUIRE(!noexcept(cats::inverse(throwing_traits{}, 1u)));
+  STATIC_REQUIRE(!noexcept(cats::identity_element<unsigned>(converting_query{})));
+  STATIC_REQUIRE(!noexcept(cats::inverse(converting_query{}, 1u)));
+
+#if defined(__cpp_guaranteed_copy_elision) && __cpp_guaranteed_copy_elision >= 201606L
+  STATIC_REQUIRE(noexcept(cats::identity_element<throwing_move>(returns_lvalue{})));
+#else
+  STATIC_REQUIRE(!noexcept(cats::identity_element<throwing_move>(returns_lvalue{})));
+#endif
+}
+
+TEST_CASE("stateless overloads are noexcept exactly when constructing the operation and the call are")
+{
+  STATIC_REQUIRE(noexcept(cats::identity_element<unsigned, std::plus<unsigned>>()));
+  STATIC_REQUIRE(noexcept(cats::inverse<std::plus<unsigned>>(1u)));
+  STATIC_REQUIRE(noexcept(cats::identity_element<unsigned, queried>()));
+  STATIC_REQUIRE(noexcept(cats::inverse<queried>(1u)));
+
+  STATIC_REQUIRE(!noexcept(cats::identity_element<unsigned, throwing_queried>()));
+  STATIC_REQUIRE(!noexcept(cats::identity_element<unsigned, throwing_default_constructor>()));
+  STATIC_REQUIRE(!noexcept(cats::inverse<throwing_default_constructor>(1u)));
 }
