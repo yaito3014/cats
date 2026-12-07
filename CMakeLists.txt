@@ -48,6 +48,16 @@ if(YK_CATS_MODULE)
                 FILES modules/yk.cats.cppm
     )
     target_link_libraries(yk_cats_module PUBLIC yk_cats)
+    # yk_cats supplies this path when building yk.cats here, but CMake 3.28
+    # exports it to an installed module's consumers only from the module
+    # target's own include directories.
+    include(GNUInstallDirs)
+    target_include_directories(
+        yk_cats_module
+        PRIVATE
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+    )
     target_compile_features(yk_cats_module PUBLIC cxx_std_20)
     set_target_properties(yk_cats_module PROPERTIES EXPORT_NAME cats_module)
     add_library(yk::cats_module ALIAS yk_cats_module)
