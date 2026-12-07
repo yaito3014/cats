@@ -16,6 +16,7 @@ on:
       - "CMakeLists.txt"
       - "cmake/**/*"
       - "include/**/*"
+      - "modules/**/*"
       - "test/**/*"
       - ".github/workflows/**/*"
   pull_request:
@@ -25,7 +26,12 @@ on:
 
 jobs:
   test:
-    uses: yaito3014/cpp-ci/.github/workflows/cmake-test.yml@v0.1.0
+    uses: yaito3014/cpp-ci/.github/workflows/cmake-test.yml@v0.3.0
     with:
       cxx-versions: "[11, 14, 17, 20, 23, 26]"
       cmake-args: -DYK_CATS_CI=ON
+      module-cmake-args: -DYK_CATS_MODULE=ON
+      module-gen-args: >-
+        --module yk.cats --namespace yk::cats --skip-namespace detail
+        --include-dir include --output modules/yk.cats.cppm
+        yk/cats.hpp yk/cats/law_checks.hpp
