@@ -1,6 +1,6 @@
-#include <yk/cats.hpp>
-
-#include "../maybe.hpp"
+#ifndef YK_CATS_TEST_MODULE
+#  include <yk/cats.hpp>
+#endif
 
 #if YK_CATS_CATCH2_MAJOR_VERSION < 3
 #  include <catch2/catch.hpp>
@@ -12,6 +12,12 @@
 #include <string>
 #include <type_traits>
 #include <vector>
+
+#ifdef YK_CATS_TEST_MODULE
+import yk.cats;
+#endif
+
+#include "../maybe.hpp"
 
 namespace {
 

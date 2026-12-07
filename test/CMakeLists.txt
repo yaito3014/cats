@@ -48,6 +48,35 @@ function(yk_cats_add_test_suite cxx_version)
     add_test(NAME ${target_name} COMMAND ${target_name})
 endfunction()
 
+# The same sources again through `import yk.cats;` instead of the headers, for
+# sources that do not use detail:: internals, which the module does not export.
+# The module needs C++20, so below it the tests would not run at the selected
+# standard. The sources import yk.cats after every #include: GCC 16 and Clang
+# with libc++ fail on std headers included after importing a module that
+# includes them.
+function(yk_cats_add_module_test_suite cxx_version)
+    if(NOT TARGET yk_cats_module OR YK_CATS_CXX_STANDARD LESS 20)
+        return()
+    endif()
+    set(target_name yk_cats_cxx${cxx_version}_module_test)
+    add_executable(${target_name} ${ARGN})
+    yk_cats_pin_cxx_standard(${target_name})
+    target_compile_definitions(
+        ${target_name}
+        PRIVATE
+            YK_CATS_TEST_MODULE
+            YK_CATS_CATCH2_MAJOR_VERSION=${YK_CATS_CATCH2_MAJOR_VERSION}
+    )
+    # CMP0155 is OLD under cmake_minimum_required(VERSION 3.24), so sources
+    # outside a CXX_MODULES file set are not scanned for imports by default.
+    set_target_properties(${target_name} PROPERTIES CXX_SCAN_FOR_MODULES ON)
+    target_link_libraries(
+        ${target_name}
+        PRIVATE yk::cats_module Catch2::Catch2WithMain
+    )
+    add_test(NAME ${target_name} COMMAND ${target_name})
+endfunction()
+
 # Expects compiling source with the given definition to fail with a
 # diagnostic matching regex. The target is built by the test, not by the
 # build itself.

@@ -1,5 +1,7 @@
-#include <yk/cats.hpp>
-#include <yk/cats/law_checks.hpp>
+#ifndef YK_CATS_TEST_MODULE
+#  include <yk/cats.hpp>
+#  include <yk/cats/law_checks.hpp>
+#endif
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -7,6 +9,10 @@
 #include <optional>
 #include <type_traits>
 #include <vector>
+
+#ifdef YK_CATS_TEST_MODULE
+import yk.cats;
+#endif
 
 namespace {
 

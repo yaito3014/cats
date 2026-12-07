@@ -1,4 +1,6 @@
-#include <yk/cats/law_checks.hpp>
+#ifndef YK_CATS_TEST_MODULE
+#  include <yk/cats/law_checks.hpp>
+#endif
 
 #if YK_CATS_CATCH2_MAJOR_VERSION < 3
 #  include <catch2/catch.hpp>
@@ -7,6 +9,10 @@
 #endif
 
 #include <functional>
+
+#ifdef YK_CATS_TEST_MODULE
+import yk.cats;
+#endif
 
 namespace {
 
