@@ -1,12 +1,18 @@
-#include <yk/cats.hpp>
-#include <yk/cats/law_checks.hpp>
-
-#include "../maybe.hpp"
+#ifndef YK_CATS_TEST_MODULE
+#  include <yk/cats.hpp>
+#  include <yk/cats/law_checks.hpp>
+#endif
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <functional>
 #include <vector>
+
+#ifdef YK_CATS_TEST_MODULE
+import yk.cats;
+#endif
+
+#include "../maybe.hpp"
 
 namespace {
 

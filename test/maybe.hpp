@@ -1,9 +1,15 @@
 #ifndef YK_CATS_TEST_MAYBE_HPP
 #define YK_CATS_TEST_MAYBE_HPP
 
-#include <yk/cats.hpp>
+#ifndef YK_CATS_TEST_MODULE
+#  include <yk/cats.hpp>
+#endif
 
 #include <utility>
+
+#ifdef YK_CATS_TEST_MODULE
+import yk.cats;
+#endif
 
 namespace yk_cats_test {
 
