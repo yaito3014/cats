@@ -32,6 +32,12 @@ if(TARGET Catch2WithMain)
     yk_cats_pin_cxx_standard(Catch2WithMain)
 endif()
 
+# Clang 21 and GCC 14 reject importing a module built with GNU extensions into
+# a translation unit built without them.
+if(TARGET yk_cats_module AND NOT YK_CATS_CXX_STANDARD LESS 20)
+    yk_cats_pin_cxx_standard(yk_cats_module)
+endif()
+
 function(yk_cats_add_test_suite cxx_version)
     set(target_name yk_cats_cxx${cxx_version}_test)
     add_executable(${target_name} ${ARGN})
