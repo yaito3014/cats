@@ -505,14 +505,26 @@ template<class T>
 struct is_nothrow_returnable : std::is_nothrow_move_constructible<T> {};
 #endif
 
+// MSVC 14.44 and 14.5x crash compiling a module that exports a class template
+// whose base-specifier's template argument is noexcept(f<T>(op.query(...)));
+// holding the expression in a static member avoids that.
+template<class Op, class T>
+struct is_nothrow_identity_element_query {
+  static constexpr bool value = noexcept(detail::copy_initialize<T>(std::declval<Op const&>().query(identity_element_t<T>())));
+};
+
+template<class Op, class T>
+struct is_nothrow_inverse_query {
+  static constexpr bool value = noexcept(detail::copy_initialize<T>(std::declval<Op const&>().query(inverse_t(), std::declval<T const&>())));
+};
+
 // False when nothing is declared, so that identity_element reports that instead of failing here.
 template<class Op, class T, bool = has_identity_element_query<Op, T>::value, bool = has_identity_element_traits<Op, T>::value>
 struct is_nothrow_identity_element_impl : std::false_type {};
 
 template<class Op, class T, bool HasTraits>
 struct is_nothrow_identity_element_impl<Op, T, true, HasTraits>
-    : std::integral_constant<
-          bool, noexcept(detail::copy_initialize<T>(std::declval<Op const&>().query(identity_element_t<T>()))) && is_nothrow_returnable<T>::value> {};
+    : std::integral_constant<bool, is_nothrow_identity_element_query<Op, T>::value && is_nothrow_returnable<T>::value> {};
 
 template<class Op, class T>
 struct is_nothrow_identity_element_impl<Op, T, false, true>
@@ -525,9 +537,7 @@ struct is_nothrow_inverse_impl : std::false_type {};
 
 template<class Op, class T, bool HasTraits>
 struct is_nothrow_inverse_impl<Op, T, true, HasTraits>
-    : std::integral_constant<
-          bool,
-          noexcept(detail::copy_initialize<T>(std::declval<Op const&>().query(inverse_t(), std::declval<T const&>()))) && is_nothrow_returnable<T>::value> {};
+    : std::integral_constant<bool, is_nothrow_inverse_query<Op, T>::value && is_nothrow_returnable<T>::value> {};
 
 template<class Op, class T>
 struct is_nothrow_inverse_impl<Op, T, false, true>
