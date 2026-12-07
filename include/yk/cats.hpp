@@ -16,6 +16,14 @@
 #include <cstddef>
 #include <cstdint>
 
+// A const variable at namespace scope has internal linkage unless it is
+// inline, and a module cannot export a name with internal linkage.
+#if __cpp_inline_variables >= 201606L
+#  define YK_CATS_INLINE inline
+#else
+#  define YK_CATS_INLINE
+#endif
+
 namespace yk {
 
 namespace cats {
@@ -80,19 +88,19 @@ struct law_lattice : law_lattice_bases<Laws, typename decompose<std::integral_co
 
 namespace laws {
 
-constexpr law_set associative = law_set{1} << 0;
-constexpr law_set unital = law_set{1} << 1;
-constexpr law_set divisible = law_set{1} << 2;  // For every a and b, a * x = b and y * a = b have unique solutions x and y.
-constexpr law_set commutative = law_set{1} << 3;
-constexpr law_set idempotent = law_set{1} << 4;
-constexpr law_set selective = law_set{1} << 5;  // a * b is either a or b; implies idempotent.
+YK_CATS_INLINE constexpr law_set associative = law_set{1} << 0;
+YK_CATS_INLINE constexpr law_set unital = law_set{1} << 1;
+YK_CATS_INLINE constexpr law_set divisible = law_set{1} << 2;  // For every a and b, a * x = b and y * a = b have unique solutions x and y.
+YK_CATS_INLINE constexpr law_set commutative = law_set{1} << 3;
+YK_CATS_INLINE constexpr law_set idempotent = law_set{1} << 4;
+YK_CATS_INLINE constexpr law_set selective = law_set{1} << 5;  // a * b is either a or b; implies idempotent.
 
 }  // namespace laws
 
 namespace detail {
 
-constexpr law_set known_laws = laws::associative | laws::unital | laws::divisible | laws::commutative | laws::idempotent | laws::selective;
-constexpr law_set associative_divisible = laws::associative | laws::divisible;
+YK_CATS_INLINE constexpr law_set known_laws = laws::associative | laws::unital | laws::divisible | laws::commutative | laws::idempotent | laws::selective;
+YK_CATS_INLINE constexpr law_set associative_divisible = laws::associative | laws::divisible;
 
 constexpr bool uses_only_known_laws(law_set set) noexcept { return (set & ~known_laws) == 0; }
 
@@ -141,26 +149,26 @@ constexpr structure_tag<Laws> make_structure_tag() noexcept
 
 namespace structures {
 
-constexpr law_set magma = law_set{0};
+YK_CATS_INLINE constexpr law_set magma = law_set{0};
 
 // clang-format off
-constexpr law_set commutative_magma      = magma                                                      | laws::commutative                    ;
-constexpr law_set unital_magma           = magma                     | laws::unital                                                          ;
-constexpr law_set semigroup              = magma | laws::associative                                                                         ;
-constexpr law_set commutative_semigroup  = magma | laws::associative                                  | laws::commutative                    ;
-constexpr law_set band                   = magma | laws::associative                                                      | laws::idempotent ;
-constexpr law_set semilattice            = magma | laws::associative                                  | laws::commutative | laws::idempotent ;
-constexpr law_set monoid                 = magma | laws::associative | laws::unital                                                          ;
-constexpr law_set commutative_monoid     = magma | laws::associative | laws::unital                   | laws::commutative                    ;
-constexpr law_set idempotent_monoid      = magma | laws::associative | laws::unital                                       | laws::idempotent ;
-constexpr law_set bounded_semilattice    = magma | laws::associative | laws::unital                   | laws::commutative | laws::idempotent ;
-constexpr law_set quasigroup             = magma                                    | laws::divisible                                        ;
-constexpr law_set commutative_quasigroup = magma                                    | laws::divisible | laws::commutative                    ;
-constexpr law_set idempotent_quasigroup  = magma                                    | laws::divisible                     | laws::idempotent ;
-constexpr law_set loop                   = magma                     | laws::unital | laws::divisible                                        ;
-constexpr law_set commutative_loop       = magma                     | laws::unital | laws::divisible | laws::commutative                    ;
-constexpr law_set group                  = magma | laws::associative | laws::unital | laws::divisible                                        ;
-constexpr law_set commutative_group      = magma | laws::associative | laws::unital | laws::divisible | laws::commutative                    ;
+YK_CATS_INLINE constexpr law_set commutative_magma      = magma                                                      | laws::commutative                    ;
+YK_CATS_INLINE constexpr law_set unital_magma           = magma                     | laws::unital                                                          ;
+YK_CATS_INLINE constexpr law_set semigroup              = magma | laws::associative                                                                         ;
+YK_CATS_INLINE constexpr law_set commutative_semigroup  = magma | laws::associative                                  | laws::commutative                    ;
+YK_CATS_INLINE constexpr law_set band                   = magma | laws::associative                                                      | laws::idempotent ;
+YK_CATS_INLINE constexpr law_set semilattice            = magma | laws::associative                                  | laws::commutative | laws::idempotent ;
+YK_CATS_INLINE constexpr law_set monoid                 = magma | laws::associative | laws::unital                                                          ;
+YK_CATS_INLINE constexpr law_set commutative_monoid     = magma | laws::associative | laws::unital                   | laws::commutative                    ;
+YK_CATS_INLINE constexpr law_set idempotent_monoid      = magma | laws::associative | laws::unital                                       | laws::idempotent ;
+YK_CATS_INLINE constexpr law_set bounded_semilattice    = magma | laws::associative | laws::unital                   | laws::commutative | laws::idempotent ;
+YK_CATS_INLINE constexpr law_set quasigroup             = magma                                    | laws::divisible                                        ;
+YK_CATS_INLINE constexpr law_set commutative_quasigroup = magma                                    | laws::divisible | laws::commutative                    ;
+YK_CATS_INLINE constexpr law_set idempotent_quasigroup  = magma                                    | laws::divisible                     | laws::idempotent ;
+YK_CATS_INLINE constexpr law_set loop                   = magma                     | laws::unital | laws::divisible                                        ;
+YK_CATS_INLINE constexpr law_set commutative_loop       = magma                     | laws::unital | laws::divisible | laws::commutative                    ;
+YK_CATS_INLINE constexpr law_set group                  = magma | laws::associative | laws::unital | laws::divisible                                        ;
+YK_CATS_INLINE constexpr law_set commutative_group      = magma | laws::associative | laws::unital | laws::divisible | laws::commutative                    ;
 // clang-format on
 
 }  // namespace structures
@@ -264,7 +272,7 @@ constexpr bool has_builtin_laws(builtin_operation op) noexcept
   return op != builtin_operation::none && (is_bitwise(op) ? std::is_integral<T>::value : std::is_arithmetic<T>::value && !std::is_same<T, bool>::value);
 }
 
-constexpr law_set builtin_laws(builtin_operation op) noexcept
+YK_CATS_INLINE constexpr law_set builtin_laws(builtin_operation op) noexcept
 {
   return op == builtin_operation::plus || op == builtin_operation::bit_xor ? structures::commutative_group
          : op == builtin_operation::multiplies                             ? structures::commutative_monoid
