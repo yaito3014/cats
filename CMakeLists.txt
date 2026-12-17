@@ -44,8 +44,8 @@ if(YK_CATS_MODULE)
         yk_cats_module
         PUBLIC
             FILE_SET CXX_MODULES
-                BASE_DIRS modules
-                FILES modules/yk.cats.cppm
+                BASE_DIRS module
+                FILES module/yk.cats.cppm
     )
     target_link_libraries(yk_cats_module PUBLIC yk_cats)
     # yk_cats supplies this path when building yk.cats here, but CMake 3.28
@@ -96,7 +96,7 @@ if(YK_CATS_INSTALL)
             EXPORT yk-cats-targets
             ARCHIVE
             FILE_SET CXX_MODULES
-                DESTINATION ${YK_CATS_INSTALL_CMAKEDIR}/modules
+                DESTINATION ${YK_CATS_INSTALL_CMAKEDIR}/module
         )
         set(YK_CATS_EXPORT_MODULE_ARGS CXX_MODULES_DIRECTORY cxx-modules)
     endif()

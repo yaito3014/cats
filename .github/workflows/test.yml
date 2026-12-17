@@ -16,7 +16,7 @@ on:
       - "CMakeLists.txt"
       - "cmake/**/*"
       - "include/**/*"
-      - "modules/**/*"
+      - "module/**/*"
       - "test/**/*"
       - ".github/workflows/**/*"
   pull_request:
@@ -33,5 +33,5 @@ jobs:
       module-cmake-args: -DYK_CATS_MODULE=ON
       module-gen-args: >-
         --module yk.cats --namespace yk::cats --skip-namespace detail
-        --include-dir include --output modules/yk.cats.cppm
+        --include-dir include --output module/yk.cats.cppm
         yk/cats.hpp yk/cats/law_checks.hpp
