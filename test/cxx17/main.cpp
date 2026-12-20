@@ -3,7 +3,7 @@
 #  include <yk/cats/law_checks.hpp>
 #endif
 
-#include <catch2/catch_test_macros.hpp>
+#include <catch2/catch.hpp>
 
 #include <functional>
 #include <optional>

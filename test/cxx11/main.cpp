@@ -1,10 +1,6 @@
 #include <yk/cats.hpp>
 
-#if YK_CATS_CATCH2_MAJOR_VERSION < 3
-#  include <catch2/catch.hpp>
-#else
-#  include <catch2/catch_test_macros.hpp>
-#endif
+#include <catch2/catch.hpp>
 
 #include <type_traits>
 
