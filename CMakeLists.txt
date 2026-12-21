@@ -8,7 +8,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     endif()
 endif()
 
-project(yk-cats VERSION 0.0.1 LANGUAGES CXX)
+project(yk_cats VERSION 0.0.1 LANGUAGES CXX)
 
 add_library(yk_cats INTERFACE)
 
@@ -25,8 +25,7 @@ target_sources(
             FILES ${YK_CATS_PUBLIC_HEADERS}
 )
 
-set_target_properties(yk_cats PROPERTIES EXPORT_NAME cats)
-add_library(yk::cats ALIAS yk_cats)
+add_library(yk_cats::yk_cats ALIAS yk_cats)
 
 option(
     YK_CATS_MODULE
@@ -59,8 +58,8 @@ if(YK_CATS_MODULE)
             $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
     )
     target_compile_features(yk_cats_module PUBLIC cxx_std_20)
-    set_target_properties(yk_cats_module PROPERTIES EXPORT_NAME cats_module)
-    add_library(yk::cats_module ALIAS yk_cats_module)
+    set_target_properties(yk_cats_module PROPERTIES EXPORT_NAME module)
+    add_library(yk_cats::module ALIAS yk_cats_module)
 endif()
 
 option(YK_CATS_BUILD_TESTING "build test" ${PROJECT_IS_TOP_LEVEL})
@@ -71,7 +70,7 @@ endif()
 
 option(
     YK_CATS_INSTALL
-    "generate install rules for yk-cats"
+    "generate install rules for yk_cats"
     ${PROJECT_IS_TOP_LEVEL}
 )
 
@@ -79,11 +78,11 @@ if(YK_CATS_INSTALL)
     include(GNUInstallDirs)
     include(CMakePackageConfigHelpers)
 
-    set(YK_CATS_INSTALL_CMAKEDIR ${CMAKE_INSTALL_LIBDIR}/cmake/yk-cats)
+    set(YK_CATS_INSTALL_CMAKEDIR ${CMAKE_INSTALL_LIBDIR}/cmake/yk_cats)
 
     install(
         TARGETS yk_cats
-        EXPORT yk-cats-targets
+        EXPORT yk_cats-targets
         FILE_SET yk_cats_public_headers DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
     )
 
@@ -93,7 +92,7 @@ if(YK_CATS_INSTALL)
         # compiler and its flags, so each consumer builds yk.cats itself.
         install(
             TARGETS yk_cats_module
-            EXPORT yk-cats-targets
+            EXPORT yk_cats-targets
             ARCHIVE
             FILE_SET CXX_MODULES
                 DESTINATION ${YK_CATS_INSTALL_CMAKEDIR}/modules
@@ -102,29 +101,29 @@ if(YK_CATS_INSTALL)
     endif()
 
     install(
-        EXPORT yk-cats-targets
-        FILE yk-cats-targets.cmake
-        NAMESPACE yk::
+        EXPORT yk_cats-targets
+        FILE yk_cats-targets.cmake
+        NAMESPACE yk_cats::
         DESTINATION ${YK_CATS_INSTALL_CMAKEDIR}
         ${YK_CATS_EXPORT_MODULE_ARGS}
     )
 
     configure_package_config_file(
-        cmake/yk-cats-config.cmake.in
-        ${CMAKE_CURRENT_BINARY_DIR}/yk-cats-config.cmake
+        cmake/yk_cats-config.cmake.in
+        ${CMAKE_CURRENT_BINARY_DIR}/yk_cats-config.cmake
         INSTALL_DESTINATION ${YK_CATS_INSTALL_CMAKEDIR}
     )
 
     write_basic_package_version_file(
-        ${CMAKE_CURRENT_BINARY_DIR}/yk-cats-config-version.cmake
+        ${CMAKE_CURRENT_BINARY_DIR}/yk_cats-config-version.cmake
         COMPATIBILITY SameMajorVersion
         ARCH_INDEPENDENT
     )
 
     install(
         FILES
-            ${CMAKE_CURRENT_BINARY_DIR}/yk-cats-config.cmake
-            ${CMAKE_CURRENT_BINARY_DIR}/yk-cats-config-version.cmake
+            ${CMAKE_CURRENT_BINARY_DIR}/yk_cats-config.cmake
+            ${CMAKE_CURRENT_BINARY_DIR}/yk_cats-config-version.cmake
         DESTINATION ${YK_CATS_INSTALL_CMAKEDIR}
     )
 endif()

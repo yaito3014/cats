@@ -39,7 +39,7 @@ function(yk_cats_add_test_suite cxx_version)
     target_compile_features(${target_name} PRIVATE cxx_std_${cxx_version})
     target_link_libraries(
         ${target_name}
-        PRIVATE yk::cats Catch2::Catch2WithMain
+        PRIVATE yk_cats::yk_cats Catch2::Catch2WithMain
     )
     add_test(NAME ${target_name} COMMAND ${target_name})
 endfunction()
@@ -63,7 +63,7 @@ function(yk_cats_add_module_test_suite cxx_version)
     set_target_properties(${target_name} PROPERTIES CXX_SCAN_FOR_MODULES ON)
     target_link_libraries(
         ${target_name}
-        PRIVATE yk::cats_module Catch2::Catch2WithMain
+        PRIVATE yk_cats::module Catch2::Catch2WithMain
     )
     add_test(NAME ${target_name} COMMAND ${target_name})
 endfunction()
@@ -77,7 +77,7 @@ function(yk_cats_add_compile_fail_test cxx_version name source definition regex)
     yk_cats_pin_cxx_standard(${target_name})
     target_compile_features(${target_name} PRIVATE cxx_std_${cxx_version})
     target_compile_definitions(${target_name} PRIVATE ${definition})
-    target_link_libraries(${target_name} PRIVATE yk::cats)
+    target_link_libraries(${target_name} PRIVATE yk_cats::yk_cats)
     add_test(
         NAME ${target_name}
         COMMAND
