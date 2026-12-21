@@ -137,4 +137,14 @@ if(YK_CATS_INSTALL)
             ${CMAKE_CURRENT_BINARY_DIR}/yk_cats-config-version.cmake
         DESTINATION ${YK_CATS_INSTALL_CMAKEDIR}
     )
+
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.3)
+        install(
+            PACKAGE_INFO yk_cats
+            EXPORT yk_cats-targets
+            VERSION ${PROJECT_VERSION}
+            COMPAT_VERSION ${YK_CATS_COMPAT_VERSION}
+            ${YK_CATS_EXPORT_MODULE_ARGS}
+        )
+    endif()
 endif()
