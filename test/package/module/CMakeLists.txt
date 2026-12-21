@@ -1,0 +1,14 @@
+cmake_minimum_required(VERSION 3.28)
+
+project(yk_cats_package_module_test LANGUAGES CXX)
+
+find_package(yk_cats 0.0 REQUIRED)
+
+include(${CMAKE_CURRENT_LIST_DIR}/../check_config.cmake)
+
+add_executable(yk_cats_package_module_test main.cpp)
+target_compile_features(yk_cats_package_module_test PRIVATE cxx_std_20)
+target_link_libraries(yk_cats_package_module_test PRIVATE yk_cats::module)
+
+enable_testing()
+add_test(NAME yk_cats_package_module_test COMMAND yk_cats_package_module_test)
