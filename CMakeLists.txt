@@ -114,9 +114,20 @@ if(YK_CATS_INSTALL)
         INSTALL_DESTINATION ${YK_CATS_INSTALL_CMAKEDIR}
     )
 
+    # Before 1.0, a minor release may break compatibility.
+    if(PROJECT_VERSION_MAJOR EQUAL 0)
+        set(YK_CATS_COMPATIBILITY SameMinorVersion)
+        set(YK_CATS_COMPAT_VERSION
+            ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
+        )
+    else()
+        set(YK_CATS_COMPATIBILITY SameMajorVersion)
+        set(YK_CATS_COMPAT_VERSION ${PROJECT_VERSION_MAJOR}.0)
+    endif()
+
     write_basic_package_version_file(
         ${CMAKE_CURRENT_BINARY_DIR}/yk_cats-config-version.cmake
-        COMPATIBILITY SameMajorVersion
+        COMPATIBILITY ${YK_CATS_COMPATIBILITY}
         ARCH_INDEPENDENT
     )
 
