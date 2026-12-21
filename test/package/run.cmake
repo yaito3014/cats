@@ -17,9 +17,17 @@ if(NOT DEFINED YK_CATS_MODULE)
 endif()
 
 get_filename_component(yk_cats_source_dir "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
-set(yk_cats_test_dir "${YK_CATS_PACKAGE_TEST_DIR}")
+get_filename_component(yk_cats_test_dir "${YK_CATS_PACKAGE_TEST_DIR}" ABSOLUTE)
 set(yk_cats_prefix "${yk_cats_test_dir}/prefix")
+
+# The directory is emptied first, so it must be empty or left by an earlier run.
+set(yk_cats_test_dir_marker "${yk_cats_test_dir}/.yk_cats_package_test")
+file(GLOB yk_cats_test_dir_entries LIST_DIRECTORIES true "${yk_cats_test_dir}/*" "${yk_cats_test_dir}/.*")
+if(yk_cats_test_dir_entries AND NOT EXISTS "${yk_cats_test_dir_marker}")
+    message(FATAL_ERROR "YK_CATS_PACKAGE_TEST_DIR is not empty and was not made by this script: ${yk_cats_test_dir}")
+endif()
 file(REMOVE_RECURSE "${yk_cats_test_dir}")
+file(WRITE "${yk_cats_test_dir_marker}" "")
 
 function(yk_cats_package_test_run)
     execute_process(COMMAND ${ARGN} COMMAND_ERROR_IS_FATAL ANY)
